@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="wQ0_HiPgZGpmaqAsWwMOuUqM_OyIlT1Rnljy3RphIZ4">
 <title>X99 - 99가지 미니게임</title>
-<meta name="description" content="X99에서 다양한 싱글플레이 및 멀티플레이 미니게임을 즐겨보세요! 친구들과 함께하는 온라인 게임!">
+<meta name="description" content="X99에서 다양한 싱글플레이 및 멀티플레이 미니게임을 즐겨보세요! 친구들과 함께하는 온라인 게임 모음집입니다.">
 <meta name="keywords" content="X99, 미니게임, 온라인게임, 멀티게임, 친구게임, 끝말잇기">
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
@@ -26,6 +26,12 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
 
 .chat-log{max-height:180px;overflow:auto;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}.chat-line{padding:4px 0;border-bottom:1px solid #eef1f6;font-size:13px}.room-roster{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:10px 0}.room-roster span{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 10px;font-size:13px}.timer-readout{font-size:24px;font-weight:900;color:#2f6dc4}.spectator-note{background:#fff7e7;border:1px solid #f3dfb5;border-radius:9px;padding:9px;margin:10px 0}
 .room-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}.room-bar .code{padding:4px 0}.room-actions{display:flex;gap:8px;flex:0 0 auto}.choice-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}.choice-row button{min-width:96px;font-size:26px;padding:16px 22px}.choice-row button.picked{background:var(--blue);color:#fff;opacity:1}
+.kk-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}.kk-mis{background:#fff8e1;border-color:#f3dd9a;color:#8a6200}.kk-mis b{font-size:18px}
+.kk-bar{height:10px;background:#e4ebf6;border-radius:6px;overflow:hidden;margin:8px 0}.kk-bar i{display:block;height:100%;width:100%;background:#3976d7;transition:width .25s linear,background .25s}.kk-bar.round i{background:#7aa7ea}
+.kk-sec{display:flex;justify-content:space-between;color:#64748b}.kk-word{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:16px 10px;margin:10px 0;text-align:center}.kk-word small{color:#8aa0c0}
+.kk-word>div{font-size:46px;font-weight:900;letter-spacing:2px;line-height:1.2}.kk-hl{color:#e0453a}.kk-last{text-align:center;min-height:24px;margin:4px 0;color:#304258}.kk-last span{color:#1fa971;font-weight:800}
+.kk-players{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0}.kk-pl{background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:8px;text-align:center}.kk-pl b{display:block}.kk-pl span{color:#3976d7;font-weight:800}
+.kk-pl.on{border-color:#3976d7;box-shadow:0 0 0 3px #3976d733}.kk-pl.out{opacity:.45}.kk-pl em{display:block;font-size:12px;color:#c0392b;font-style:normal}
 .coin-pill{background:#fff8e1;border:1px solid #f3dd9a;color:#8a6200;padding:8px 13px;border-radius:9px;font-weight:800;font-size:14px}
 .hdr-right{display:flex;gap:10px;align-items:center}
 .card.locked{background:#f7f8fb;border-style:dashed}.card.locked small{color:#a06a00;font-weight:800}
@@ -48,7 +54,7 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
    <button class="cyan" onclick="showMulti()">친구와 함께하기</button>
   </div>
  </div>
- <div class="stats"><span class="pill">총 99개 게임</span><span class="pill">혼자 하기 50개</span><span class="pill">친구와 함께하기 49개</span></div>
+ <div class="stats"><span class="pill">총 99개 게임 · 전체 구현 완료</span><span class="pill">혼자 하기 50개</span><span class="pill">친구와 함께하기 49개</span></div>
  <div class="section-head"><div><h2>오늘의 추천</h2><p>바로 플레이할 수 있는 게임</p></div></div>
  <div class="grid" id="featured"></div>
 </section>
@@ -64,7 +70,7 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
    <h3>방 만들기</h3><p class="notice">방을 만들면 6자리 방 코드가 생겨. 친구에게 코드를 알려줘!</p>
    <label>닉네임</label><input id="hostName" maxlength="12" placeholder="내 닉네임">
    <div style="margin-top:13px"><button id="createRoomButton" class="primary" onclick="createRoom()">방 만들기</button></div>
-   <p class="notice" id="roomStatus" aria-live="polite">서버 연결 상태를 확인하고 있어...</p>
+   <p class="notice" id="roomStatus" aria-live="polite">Firebase 연결 상태를 확인하고 있어...</p>
   </div>
   <div class="panel">
    <h3>방 코드 입력</h3><label>닉네임</label><input id="joinName" maxlength="12" placeholder="내 닉네임">
@@ -1140,7 +1146,7 @@ SOLO[49]=({stage,help,say})=>{
 
 /* ---------- 멀티 화면 껍데기 ---------- */
 const MULTI_INFO={
- 0:['방에 연결한 친구들과 차례대로 단어를 이어 가자!','모드: 기본 끝말잇기 · 초성 퀴즈 · 스피드 단어 · 연상 단어 / 턴 제한 15초 / 두음법칙 적용'],
+ 0:['끄투 방식 끝말잇기! 끝말잇기·앞말잇기·쿵쿵따 중 골라서 친구들과 겨뤄 봐.','매너 · 미션 · 어인정 · 우리말 · 깐깐 규칙 / 라운드와 제한 시간은 방장이 설정 / 단어 데이터: 끄투 오픈소스(GPL-3.0)'],
  1:['서로 다른 숫자 3개(1~9)를 번갈아 추리해 맞히는 게임이야. 같은 자리면 스트라이크, 숫자만 맞으면 볼!','턴 제한 30초 · 3S를 먼저 만들면 승리'],
  2:['제시된 초성에 맞는 단어를 차례대로 입력해! 이미 나온 단어는 쓸 수 없어.','턴 제한 15초 · 시간 초과 시 -1점'],
  5:['O 또는 X를 골라 7문제를 풀어 봐! 모두가 동시에 답하고 정답자는 1점씩 얻어.','문제당 12초'],
@@ -1500,9 +1506,10 @@ function nextTurnUid(players, out, fromUid) {
   return fromUid;
 }
 const finishUpdate = g => ({ game: { ...g, status: "finished" }, status: "finished", lastActiveAt: now(), expiresAt: Timestamp.fromMillis(now() + END_TTL) });
-const isTurnGame = g => ["wordchain", "baseball", "story", "forbid", "draw"].includes(g.type);
+const isTurnGame = g => ["wordchain", "baseball", "story", "forbid", "draw", "kkutu"].includes(g.type);
 const deadlineOf = g => {
   if (!g || g.status !== "playing") return null;
+  if (g.type === "kkutu") return g.deadline;
   if (isTurnGame(g)) return g.turnStartedAt + g.turnLimit;
   return g.phase === "answer" ? g.roundStartedAt + g.roundLimit : g.revealAt + (REVEAL_BY[g.type] || REVEAL_MS);
 };
@@ -1513,7 +1520,7 @@ function afterLeave(game, uid, before, after) {
   const g = { ...game, out: [...(game.out || [])] };
   if (after.filter(p => !g.out.includes(p.uid)).length < 2) { g.status = "finished"; return g; }
   if (isTurnGame(g)) {
-    if (g.currentTurnUid === uid) { g.currentTurnUid = nextTurnUid(before, [...g.out, uid], uid); g.turnStartedAt = now(); }
+    if (g.currentTurnUid === uid) { g.currentTurnUid = nextTurnUid(before, [...g.out, uid], uid); g.turnStartedAt = now(); if (g.type === "kkutu" && g.phase === "play") g.deadline = Math.min(now() + g.turnLimit, g.roundEndsAt); }
   } else if (g.answers) { const a = { ...g.answers }; delete a[uid]; g.answers = a; }
   return g;
 }
@@ -2252,11 +2259,176 @@ function renderExtra(room, type) {
   return `${head}<p>정답: <b style="font-size:24px">${esc(word)}</b></p><p>${r.winners.length ? `🏆 ${esc(ps.find(p => p.uid === r.winners[0])?.name || "")} 님이 맞혔어! (설명한 ${esc(presenter?.name || "")} 님도 +1)` : "아무도 못 맞혔어…"}</p><div class="timer-readout" id="x99TurnTimer"></div>${pills(room, g)}${endBtn(room)}`;
 }
 
+/* ---------- 끄투 방식 끝말잇기 (단어 데이터: 끄투 오픈소스 JJoriping/KKuTu, GPL-3.0) ---------- */
+const KK = { map: null, words: null, loading: null, error: "", idx: {}, topSyl: null };
+const KAP_SYL = ["가", "나", "다", "라", "마", "바", "사", "아", "자", "차", "카", "타", "파", "하"];
+const KK_BREAK_MS = 3500;
+function kkLoadDict() {
+  if (KK.map) return Promise.resolve();
+  if (KK.loading) return KK.loading;
+  KK.error = "";
+  KK.loading = fetch("kkutu-words.txt", { cache: "force-cache" })
+    .then(r => { if (!r.ok) throw new Error("단어 파일(kkutu-words.txt)을 찾을 수 없어. index.html과 같은 폴더에 올렸는지 확인해 줘."); return r.text(); })
+    .then(t => {
+      const m = new Map();
+      for (const line of t.split("\n")) { if (!line) continue; const k = line.indexOf("|"); if (k < 0) m.set(line, 0); else m.set(line.slice(0, k), Number(line.slice(k + 1)) || 0); }
+      KK.map = m; KK.words = [...m.keys()];
+    })
+    .catch(e => { KK.error = e.message || "단어 사전을 불러오지 못했어."; KK.loading = null; })
+    .finally(() => { if (window.x99Render) window.x99Render(); });
+  return KK.loading;
+}
+// flags: 1=외래어, 2=어인정, 4=명사 아님(깐깐 제외)
+const kkPass = (f, o) => !((f & 2) && !o.injeong) && !((f & 1) && o.woori) && !((f & 4) && o.strict);
+function kkIndex(o) {
+  const key = `${+!!o.woori}${+!!o.injeong}${+!!o.strict}`;
+  if (KK.idx[key]) return KK.idx[key];
+  const mk = () => ({ all: new Map(), 2: new Map(), 3: new Map() });
+  const st = mk(), en = mk(), syl = new Map(), bump = (m, c) => m.set(c, (m.get(c) || 0) + 1);
+  for (const [w, f] of KK.map) {
+    if (!kkPass(f, o)) continue;
+    const a = w[0], z = w[w.length - 1];
+    bump(st.all, a); bump(en.all, z);
+    if (w.length === 2 || w.length === 3) { bump(st[w.length], a); bump(en[w.length], z); }
+    if (!(f & 5)) for (const ch of w) bump(syl, ch);
+  }
+  return (KK.idx[key] = { st, en, syl });
+}
+function kkFollow(o, mode, link, req) {
+  const ix = kkIndex(o), m = (mode === "kap" ? ix.en : ix.st)[req || "all"];
+  return link.reduce((s, c) => s + (m.get(c) || 0), 0);
+}
+const kkReq = (g, n) => g.k32 ? (n % 2 === 1 ? 2 : 3) : g.k3 ? 3 : 0; // n: 지금까지 나온 단어 수(제시어 포함)
+const kkLink = (mode, w, syl) => mode === "kap" ? allowedStarts(syl || w[0]) : allowedStarts(w[w.length - 1]);
+function kkTurnLimit(remainMs) {
+  const rt = remainMs / 1000;
+  const speed = rt < 5 ? 2.5 : rt < 11 ? 2.0 : rt < 21 ? 1.7 : rt < 31 ? 1.5 : rt < 41 ? 1.3 : rt < 51 ? 1.2 : rt < 61 ? 1.1 : 1.0;
+  return Math.round(15000 / speed);
+}
+const kkPenalty = (n, score) => -Math.round(Math.min(10 + n * 2.1 + Math.max(score, 0) * 0.15, Math.max(score, 0))) || 0;
+const KK_POOL = ("사과 학교 바다 하늘 나무 가방 시계 친구 학생 선물 음식 아침 저녁 노래 영화 여행 사랑 행복 가족 부모 형제 과일 야채 우유 커피 사탕 과자 라면 김치 불고기 비빔밥 자전거 지하철 버스 기차 공원 도서관 운동장 놀이터 병원 약국 시장 마트 식당 학원 교실 책상 의자 연필 공책 지우개 가위 풀 색연필 도화지 컴퓨터 휴대폰 텔레비전 냉장고 세탁기 청소기 선풍기 에어컨 전화기 카메라 신발 양말 바지 치마 모자 장갑 안경 우산 지갑 열쇠 거울 이불 베개 침대 부엌 거실 화장실 마당 지붕 창문 대문 계단 엘리베이터 고양이 강아지 토끼 거북이 코끼리 호랑이 사자 기린 원숭이 다람쥐 고래 상어 문어 오징어 갈매기 참새 비둘기 독수리 나비 잠자리 개미 거미 수박 딸기 포도 바나나 오렌지 귤 감 배 복숭아 사과 토마토 오이 당근 감자 고구마 양파 마늘 고추 배추 무 호박 옥수수 두부 계란 소금 설탕 간장 된장 고추장 기름 식초 물 얼음 눈사람 무지개 구름 바람 비 번개 태양 달 별 지구 우주 비행기 로켓 자동차 오토바이 트럭 택시 배 잠수함 기차역 공항 항구 다리 터널 도로 신호등 횡단보도 경찰 소방관 의사 간호사 선생님 요리사 가수 배우 화가 작가 과학자 운동 축구 야구 농구 배구 수영 달리기 줄넘기 태권도 스키 스케이트 낚시 등산 캠핑 소풍 운동회 생일 졸업 입학 방학 시험 숙제 점심 간식 도시락 아이스크림 초콜릿 케이크 햄버거 피자 치킨 떡볶이 김밥 만두 국수 수제비 미역국 된장찌개 김치찌개 삼겹살 갈비 냉면 비타민 건강 마음 생각 기억 꿈 희망 용기 우정 평화 자유 역사 문화 전통 한글 지도 지구본 달력 신문 잡지 만화 동화 소설 시 편지 엽서 우표 사진 그림 음악 피아노 바이올린 기타 북 노래방 극장 박물관 미술관 동물원 식물원 수족관 놀이공원 해수욕장 산 강 호수 섬 사막 숲 정글 폭포 화산 지진 태풍").split(/\s+/);
+function kkPickPrompt(g, round) {
+  const o = g.opts;
+  if (g.mode === "kap") return { syl: KAP_SYL[round % KAP_SYL.length] };
+  const ok = w => { const f = KK.map.get(w); return f === 0 && (g.k3 ? w.length === 3 : w.length >= 2) && kkFollow(o, g.mode, kkLink(g.mode, w), kkReq(g, 1)) >= 30; };
+  const pool = KK_POOL.filter(ok);
+  if (pool.length) return { w: pool[Math.floor(Math.random() * pool.length)] };
+  for (let t = 0; t < 4000; t++) {
+    const w = KK.words[Math.floor(Math.random() * KK.words.length)];
+    if (w.length <= 5 && ok(w)) return { w };
+  }
+  return { w: g.k3 ? "고양이" : "사과" };
+}
+function kkMissions(o) {
+  const ix = kkIndex(o), top = [...ix.syl.entries()].sort((a, b) => b[1] - a[1]).slice(0, 50).map(x => x[0]);
+  return shuffle(top).slice(0, 16).join("");
+}
+function kkStartRound(g, round, ps) {
+  const alive = ps.filter(p => !(g.out || []).includes(p.uid)), cur = alive[round % alive.length].uid, t = now();
+  const pr = kkPickPrompt(g, round), roundMs = g.roundSec * 1000;
+  const limit = kkTurnLimit(roundMs);
+  return {
+    ...g, phase: "play", round, prompt: pr, chain: pr.w ? [{ w: pr.w, uid: null, name: "", sc: 0, m: 0 }] : [], n: pr.w ? 1 : 0,
+    used: pr.w ? [pr.w] : [], link: kkLink(g.mode, pr.w || "", pr.syl), ms: g.opts.mission ? kkMissions(g.opts) : "", mi: 0,
+    roundEndsAt: t + roundMs, currentTurnUid: cur, turnStartedAt: t, turnLimit: limit, deadline: Math.min(t + limit, t + roundMs),
+    last: null, lastRound: null
+  };
+}
+function kkRead(id, d) { const el = $(id); return el ? el.value : d; }
+function makeKkutu(room) {
+  if (!KK.map) throw new Error("단어 사전을 아직 불러오는 중이야. 잠시 뒤 다시 눌러 줘.");
+  const type = kkRead("kkMode", "ksh"), ps = players(room);
+  const g = baseGame(room, "kkutu", {
+    mode: type === "kap" ? "kap" : "ksh", k3: type === "k3" || type === "k32", k32: type === "k32",
+    opts: { manner: kkRead("kkManner", "1") === "1", mission: kkRead("kkMission", "1") === "1", woori: kkRead("kkWoori", "0") === "1", injeong: kkRead("kkInj", "1") === "1", strict: kkRead("kkStrict", "0") === "1" },
+    rounds: Math.max(1, Math.min(10, Number(kkRead("kkRounds", "3")) || 3)), roundSec: [10, 30, 60, 90, 120, 150].includes(Number(kkRead("kkSec", "60"))) ? Number(kkRead("kkSec", "60")) : 60,
+    timeouts: {}
+  });
+  return kkStartRound(g, 0, ps);
+}
+function kkExpire(g, room) {
+  const ps = players(room);
+  if (g.phase === "play") {
+    const cur = g.currentTurnUid, scores = { ...(g.scores || {}) }, timeouts = { ...(g.timeouts || {}) }, out = [...(g.out || [])];
+    const pen = kkPenalty(g.n, scores[cur] || 0);
+    scores[cur] = (scores[cur] || 0) + pen;
+    timeouts[cur] = (timeouts[cur] || 0) + 1;
+    if (timeouts[cur] >= 3 && !out.includes(cur)) out.push(cur); // 3번 연속 시간 초과 → 퇴장
+    const ng = { ...g, scores, timeouts, out, phase: "between", lastRound: { uid: cur, pen, kicked: out.includes(cur) }, turnStartedAt: now(), deadline: now() + KK_BREAK_MS };
+    if (ps.filter(p => !out.includes(p.uid)).length < 2) return finishUpdate(ng);
+    return { game: ng, ...touch() };
+  }
+  if (g.round + 1 >= g.rounds) return finishUpdate(g);
+  if (!KK.map) return null;
+  return { game: kkStartRound(g, g.round + 1, ps), ...touch() };
+}
+const KK_MODE_NAME = { ksh: "끝말잇기", kap: "앞말잇기" };
+function kkModeLabel(g) { return g.k32 ? "쿵쿵따 3232" : g.k3 ? "쿵쿵따" : KK_MODE_NAME[g.mode]; }
+function kkOptLabel(g) { const o = g.opts; return [o.manner && "매너", o.mission && "미션", o.injeong && "어인정", o.woori && "우리말", o.strict && "깐깐"].filter(Boolean).join(" · ") || "추가 규칙 없음"; }
+function kkLobby(room) {
+  if (!KK.map) { kkLoadDict(); }
+  const dict = KK.map ? `<p class="notice">📚 단어 사전 ${KK.words.length.toLocaleString()}개 준비됐어.</p>` : KK.error ? `<p class="notice" style="color:#c0392b">${esc(KK.error)}</p>` : '<p class="notice">📚 단어 사전을 불러오는 중이야… (처음 한 번만, 몇 초 걸려)</p>';
+  const sel = (id, opts, def) => `<select id="${id}" style="width:100%;padding:11px;border:1px solid #d7dfeb;border-radius:9px;background:#fff">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(def) ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+  const onoff = (id, label, def) => `<div><label>${label}</label>${sel(id, [["1", "켜기"], ["0", "끄기"]], def)}</div>`;
+  const host = room.hostUid === S.uid;
+  const form = host ? `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;text-align:left;margin:10px 0">
+    <div><label>게임 유형</label>${sel("kkMode", [["ksh", "한국어 끝말잇기"], ["kap", "한국어 앞말잇기"], ["k3", "쿵쿵따 (3글자)"], ["k32", "쿵쿵따 3232"]], "ksh")}</div>
+    <div><label>라운드 수</label>${sel("kkRounds", Array.from({ length: 10 }, (_, i) => [i + 1, `${i + 1}라운드`]), 3)}</div>
+    <div><label>라운드 시간</label>${sel("kkSec", [[10, "10초"], [30, "30초"], [60, "60초"], [90, "90초"], [120, "120초"], [150, "150초"]], 60)}</div>
+    ${onoff("kkManner", "매너 (한방단어 금지)", 1)}${onoff("kkMission", "미션", 1)}${onoff("kkInj", "어인정", 1)}${onoff("kkWoori", "우리말 (외래어 금지)", 0)}${onoff("kkStrict", "깐깐 (명사만)", 0)}
+  </div><p><button class="primary" onclick="x99Do('start')" ${KK.map ? "" : "disabled"}>게임 시작하기</button></p><p class="notice">플레이어 2명 이상 필요해.</p>`
+    : '<p class="notice">방장이 규칙을 정하고 게임을 시작하기를 기다리는 중이야.</p>';
+  return `<p class="notice">앞 사람 단어의 끝 글자로 시작하는 단어를 이어 가! 제한 시간 안에 못 잇거나 틀리면 감점이야. 단어 데이터는 끄투 오픈소스(GPL-3.0)를 썼어.</p>${dict}${form}`;
+}
+function kkWordHtml(g) {
+  const alt = a => a.length > 1 ? `<small style="font-size:16px;color:#8aa0c0">(${a.filter(c => c !== a[0]).join("/")})</small>` : "";
+  if (g.mode === "kap") {
+    const first = g.chain.length ? g.chain[g.chain.length - 1].w : "";
+    if (!first) return `<div class="kk-word"><small>제시 글자</small><div><b class="kk-hl">${esc(g.prompt.syl)}</b>${alt(g.link)}<span> 로 끝나는 단어</span></div></div>`;
+    return `<div class="kk-word"><small>앞 단어</small><div><b class="kk-hl">${esc(first[0])}</b>${alt(g.link)}<span>${esc(first.slice(1))}</span> → ‘${esc(g.link[0])}’ 로 끝나는 단어</div></div>`;
+  }
+  const w = g.chain[g.chain.length - 1].w;
+  return `<div class="kk-word"><small>제시어</small><div><span>${esc(w.slice(0, -1))}</span><b class="kk-hl">${esc(w.slice(-1))}</b>${alt(g.link)}</div></div>`;
+}
+function renderKkutu(room) {
+  const g = room.game;
+  if (!g || g.type !== "kkutu") return kkLobby(room);
+  if (!KK.map) kkLoadDict();
+  if (g.status === "finished") return finishedHtml(room, g);
+  const ps = players(room), me = ps.some(p => p.uid === S.uid), myTurn = g.currentTurnUid === S.uid && g.phase === "play" && me;
+  const cur = ps.find(p => p.uid === g.currentTurnUid), mission = g.opts.mission && g.ms ? g.ms[g.mi % g.ms.length] : "";
+  const sc = g.scores || {};
+  const cards = ps.map(p => `<div class="kk-pl ${p.uid === g.currentTurnUid && g.phase === "play" ? "on" : ""} ${(g.out || []).includes(p.uid) ? "out" : ""}"><b>${esc(p.name)}</b><span>${Number(sc[p.uid] || 0)}점</span>${(g.out || []).includes(p.uid) ? "<em>퇴장</em>" : ""}</div>`).join("");
+  const head = `<div class="kk-top"><span class="pill">ROUND ${g.round + 1} / ${g.rounds}</span><span class="pill">${esc(kkModeLabel(g))}</span><span class="pill">체인 ${g.n}</span>${mission ? `<span class="pill kk-mis">미션 <b>${esc(mission)}</b></span>` : ""}</div><p class="notice" style="margin:4px 0">${esc(kkOptLabel(g))}</p>`;
+  if (g.phase === "between") {
+    const lr = g.lastRound || {}, who = ps.find(p => p.uid === lr.uid);
+    const rank = [...ps].sort((a, b) => Number(sc[b.uid] || 0) - Number(sc[a.uid] || 0)).map((p, i) => `<p>${i + 1}위 · ${esc(p.name)}: ${Number(sc[p.uid] || 0)}점</p>`).join("");
+    return `${head}<div class="kk-word"><small>라운드 종료</small><div style="font-size:26px">⏰ ${esc(who?.name || "")} 시간 초과!</div><p style="margin:6px 0;color:#c0392b;font-weight:800">${lr.pen}점</p>${lr.kicked ? '<p class="notice">3번 연속 시간 초과로 퇴장됐어.</p>' : ""}</div>${rank}<div class="kk-bar"><i id="kkTurnBar"></i></div><p class="notice">잠시 후 다음 라운드가 시작돼…</p>${endBtn(room)}`;
+  }
+  const last = g.last ? `<p class="kk-last">${esc(g.last.name)} · <b>${esc(g.last.w)}</b> <span>+${g.last.sc}점</span>${g.last.m ? " 🎯 미션 달성!" : ""}${g.last.k === 0 ? " 💥 한방단어!" : ""}</p>` : '<p class="kk-last">&nbsp;</p>';
+  const hist = [...g.chain].reverse().slice(0, 8).map(c => `<span class="wordchain-word">${esc(c.w)}${c.uid ? ` <small>${esc(c.name)} +${c.sc}</small>` : " <small>제시어</small>"}</span>`).join("");
+  const input = me ? `<div class="row"><input id="kkInput" maxlength="20" autocomplete="off" placeholder="${myTurn ? "단어를 입력하고 Enter" : `${esc(cur?.name || "")} 님 차례…`}" ${myTurn ? "" : "disabled"}><button class="primary" onclick="x99Do('kk')" ${myTurn ? "" : "disabled"}>입력</button></div>` : '<p class="spectator-note">👀 관전 중이야.</p>';
+  return `${head}<div class="kk-bar round"><i id="kkRoundBar"></i></div><div class="kk-sec"><small>라운드 <b id="kkRoundSec"></b></small><small>${myTurn ? "🎯 네 차례!" : `⏳ ${esc(cur?.name || "")} 차례`} <b id="kkTurnSec"></b></small></div>${kkWordHtml(g)}<div class="kk-bar turn"><i id="kkTurnBar"></i></div>${last}<div class="kk-players">${cards}</div>${input}<div class="wordchain-list">${hist}</div>${endBtn(room)}`;
+}
+function kkTick(g) {
+  const tb = $("kkTurnBar"), rb = $("kkRoundBar"), t = now();
+  if (tb) {
+    const total = Math.max(1, g.deadline - g.turnStartedAt), p = Math.max(0, Math.min(1, (g.deadline - t) / total));
+    tb.style.width = (p * 100) + "%"; tb.style.background = p < 0.25 ? "#e0453a" : p < 0.5 ? "#e0a53a" : "#3976d7";
+    const s = $("kkTurnSec"); if (s) s.textContent = Math.max(0, (g.deadline - t) / 1000).toFixed(1) + "초";
+  }
+  if (rb && g.roundEndsAt) {
+    const p = Math.max(0, Math.min(1, (g.roundEndsAt - t) / (g.roundSec * 1000)));
+    rb.style.width = (p * 100) + "%";
+    const s = $("kkRoundSec"); if (s) s.textContent = Math.max(0, Math.ceil((g.roundEndsAt - t) / 1000)) + "초";
+  }
+}
+
 const roundGame = type => ({ render: r => renderRound(r, type), make: r => makeRound(r, type) });
 const raceGame = mode => ({ render: r => renderRound(r, "race"), make: r => makeRound(r, "race", { mode }) });
 const quizGame = (cat, speed = false, total = 8) => ({ render: r => renderRound(r, "quiz"), make: r => makeRound(r, "quiz", { cat, speed, total }) });
 const GAMES = {
-  0: { render: r => renderWordchain(r, false), make: (r, o) => makeWordchain(r, o.mode) },
+  0: { render: renderKkutu, make: r => makeKkutu(r) },
   1: { render: renderBaseball, make: r => makeBaseball(r) },
   2: { render: r => renderWordchain(r, true), make: r => makeWordchain(r, "chosung", "chosung") },
   3: quizGame("mix", true),
@@ -2666,6 +2838,46 @@ const ACTIONS = {
       return { game: ng, ...touch() };
     });
   },
+  async kk() {
+    const input = $("kkInput"), w = (input?.value || "").trim().replace(/\s+/g, "");
+    if (!w) throw new Error("단어를 입력해 줘.");
+    S.nextOpts = { onOptimistic: () => { if (input) input.value = ""; } };
+    await roomTx((room, uid) => {
+      const g = room.game;
+      if (!g || g.type !== "kkutu" || g.status !== "playing") throw new Error("아직 게임이 시작되지 않았어.");
+      if (g.phase !== "play") throw new Error("라운드가 끝났어. 잠시만 기다려 줘.");
+      if (g.currentTurnUid !== uid) throw new Error("아직 네 차례가 아니야.");
+      const ps = players(room), me = ps.find(p => p.uid === uid), o = g.opts;
+      if (!me) throw new Error("이 방의 참가자가 아니야.");
+      if (!KK.map) throw new Error("단어 사전을 아직 불러오는 중이야.");
+      const tNow = now();
+      if (tNow > g.deadline + 500) throw new Error("시간이 초과됐어!");
+      if (!/^[가-힣]+$/.test(w)) throw new Error("한글 단어만 입력할 수 있어.");
+      const req = kkReq(g, g.n);
+      if (req ? w.length !== req : w.length < 2) throw new Error(req ? `${req}글자 단어를 입력해 줘.` : "두 글자 이상 단어를 입력해 줘.");
+      if (g.used.includes(w)) throw new Error("이미 나온 단어야!");
+      if (g.mode === "kap" ? !g.link.includes(w[w.length - 1]) : !g.link.includes(w[0])) throw new Error(g.mode === "kap" ? `“${g.link.join("” 또는 “")}”(으)로 끝나는 단어를 입력해 줘.` : `“${g.link.join("” 또는 “")}”(으)로 시작하는 단어를 입력해 줘.`);
+      const f = KK.map.get(w);
+      if (f === undefined) throw new Error("사전에 없는 단어야.");
+      if ((f & 2) && !o.injeong) throw new Error("어인정 단어는 이 방에서 쓸 수 없어.");
+      if ((f & 1) && o.woori) throw new Error("우리말 규칙이야! 외래어는 쓸 수 없어.");
+      if ((f & 4) && o.strict) throw new Error("깐깐 규칙이야! 명사만 쓸 수 있어.");
+      const nextLink = kkLink(g.mode, w), fc = kkFollow(o, g.mode, nextLink, kkReq(g, g.n + 1));
+      if (o.manner && fc < 10) throw new Error("비매너! 이을 수 있는 단어가 너무 적은 단어는 쓸 수 없어.");
+      const t = g.turnLimit, d = Math.min(Math.max(0, tNow - g.turnStartedAt), t), mc = o.mission && g.ms ? g.ms[g.mi % g.ms.length] : "";
+      const m = mc ? w.split(mc).length - 1 : 0, c = g.chain.length + (g.mode === "kap" ? 1 : 0);
+      const sc = Math.round(2 * (Math.pow(5 + 7 * w.length, 0.74) + 0.88 * c) * (1 - d / (2 * t)) * (1 + 0.5 * m));
+      const scores = { ...(g.scores || {}), [uid]: ((g.scores || {})[uid] || 0) + sc };
+      const remain = g.roundEndsAt - tNow, limit = kkTurnLimit(Math.max(remain, 0));
+      const next = nextTurnUid(ps, g.out || [], uid);
+      const ng = {
+        ...g, scores, chain: [...g.chain, { w, uid, name: me.name, sc, m }].slice(-12), n: g.n + 1, used: [...g.used, w], link: nextLink, mi: m ? g.mi + 1 : g.mi,
+        timeouts: { ...(g.timeouts || {}), [uid]: 0 }, currentTurnUid: next, turnStartedAt: tNow, turnLimit: limit, deadline: Math.min(tNow + limit, g.roundEndsAt),
+        last: { w, name: me.name, sc, m, k: fc }
+      };
+      return { game: ng, ...touch() };
+    });
+  },
   // 시간 초과 처리 (같은 턴/단계에 대해 한 번만 적용돼)
   async expire(key) {
     S.nextOpts = { apply: false };
@@ -2675,6 +2887,7 @@ const ACTIONS = {
       if (now() < deadlineOf(g)) return null;
       if (!(room.memberUids || []).includes(uid)) return null;
       const ps = players(room);
+      if (g.type === "kkutu") return kkExpire(g, room);
       if (isTurnGame(g)) {
         const cur = g.currentTurnUid, misses = { ...(g.misses || {}) }, out = [...(g.out || [])], scores = { ...(g.scores || {}) };
         misses[cur] = (misses[cur] || 0) + 1;
@@ -2709,6 +2922,7 @@ document.addEventListener("keydown", e => {
   else if (id === "x99TypeInput") window.x99Do("type");
   else if (id === "x99NumInput") window.x99Do("num");
   else if (id === "x99SayInput") window.x99Do("say");
+  else if (id === "kkInput") window.x99Do("kk");
   else if (id === "x99ChatInput") window.sendX99Chat();
 });
 
@@ -2718,6 +2932,7 @@ document.addEventListener("keydown", e => {
 function tick() {
   const room = S.room, g = room?.game, dl = deadlineOf(g), el = $("x99TurnTimer");
   if (el) el.textContent = dl ? Math.max(0, Math.ceil((dl - now()) / 1000)) + "초" : "";
+  if (g && g.type === "kkutu" && g.status === "playing") kkTick(g);
   if (!dl || !S.uid || now() < dl) return;
   const over = now() - dl, host = room.hostUid === S.uid;
   const delay = isTurnGame(g) ? (g.currentTurnUid === S.uid ? 300 : host ? 4000 : 9000) : (host ? 300 : 4000);
