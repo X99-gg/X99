@@ -1233,7 +1233,7 @@ window.renderFeatured=()=>{document.getElementById('featured').innerHTML=[[soloN
 <script>
 // Firebase 모듈이 실행되지 않는 미리보기 환경에서도 버튼을 눌렀을 때 안내를 보여 줘.
 (function(){
-  const msg = "Firebase 스크립트를 불러오지 못했어. 이 파일은 Firebase 모듈을 지원하는 웹사이트(예: GitHub Pages)에서 실행해야 방을 만들 수 있어.";
+  const msg = "서버 스크립트를 불러오지 못했어. 이 파일은 서버 모듈을 지원하는 웹사이트(예: GitHub Pages)에서 실행해야 방을 만들 수 있어.";
   window.createRoom = window.createRoom || function(){ const s=document.getElementById("roomStatus"); if(s) s.textContent=msg; };
   window.joinRoom = window.joinRoom || function(){ const s=document.getElementById("joinResult"); if(s) s.textContent=msg; };
 })();
@@ -1303,7 +1303,7 @@ window.x99CloudUnlock = async function (i, cost) {
 };
 authReady.then(cred => {
   S.uid = cred.user.uid;
-  if ($("roomStatus")) $("roomStatus").textContent = "Firebase에 연결됐어. 방을 만들 수 있어.";
+  if ($("roomStatus")) $("roomStatus").textContent = "서버에 연결됐어. 방을 만들 수 있어.";
   cleanupExpiredRooms().catch(e => console.warn("만료된 방 정리 실패:", e));
   window.x99LoadCoins().catch(e => console.warn("코인 불러오기 실패:", e));
 }).catch(error => showFirebaseError(error, $("roomStatus")));
@@ -1312,10 +1312,10 @@ function showFirebaseError(error, target) {
   console.error(error);
   const code = error?.code || "";
   let text;
-  if (code.includes("permission-denied")) text = "Firebase 보안 규칙에서 권한이 거부됐어. Firestore 규칙을 확인해 줘.";
-  else if (code.includes("auth/operation-not-allowed")) text = "Firebase에서 익명 로그인이 꺼져 있어. Authentication에서 익명 로그인을 켜 줘.";
+  if (code.includes("permission-denied")) text = "서버 보안 규칙에서 권한이 거부됐어. Firestore 규칙을 확인해 줘.";
+  else if (code.includes("auth/operation-not-allowed")) text = "서버에서 익명 로그인이 꺼져 있어. Authentication에서 익명 로그인을 켜 줘.";
   else if (code.includes("auth/network-request-failed")) text = "인터넷 연결을 확인하고 다시 시도해 줘.";
-  else text = "연결에 실패했어. 인터넷과 Firebase 설정을 확인한 뒤 다시 시도해 줘.";
+  else text = "연결에 실패했어. 인터넷과 서버 설정을 확인한 뒤 다시 시도해 줘.";
   if (target) target.textContent = text;
   return text;
 }
@@ -1436,7 +1436,7 @@ window.createRoom = async function () {
   const name = ($("hostName").value.trim() || "방장").slice(0, 12);
   if (S.code) return;
   if (button) button.disabled = true;
-  if (status) status.textContent = "Firebase에 연결하고 있어...";
+  if (status) status.textContent = "서버에 연결하고 있어...";
   try {
     const user = (await authReady).user;
     let created = null;
@@ -2262,7 +2262,7 @@ function renderExtra(room, type) {
 /* ---------- 끄투 방식 끝말잇기 (단어 데이터: 끄투 오픈소스 JJoriping/KKuTu, GPL-3.0) ---------- */
 const KK = { map: null, words: null, loading: null, error: "", idx: {}, topSyl: null };
 const KAP_SYL = ["가", "나", "다", "라", "마", "바", "사", "아", "자", "차", "카", "타", "파", "하"];
-const KK_BREAK_MS = 3500;
+const KK_BREAK_MS = 3000;
 function kkLoadDict() {
   if (KK.map) return Promise.resolve();
   if (KK.loading) return KK.loading;
@@ -2273,6 +2273,7 @@ function kkLoadDict() {
       const m = new Map();
       for (const line of t.split("\n")) { if (!line) continue; const k = line.indexOf("|"); if (k < 0) m.set(line, 0); else m.set(line.slice(0, k), Number(line.slice(k + 1)) || 0); }
       KK.map = m; KK.words = [...m.keys()];
+      setTimeout(() => { try { kkIndex({ injeong: true }); } catch (e) {} }, 50);
     })
     .catch(e => { KK.error = e.message || "단어 사전을 불러오지 못했어."; KK.loading = null; })
     .finally(() => { if (window.x99Render) window.x99Render(); });
@@ -2280,8 +2281,9 @@ function kkLoadDict() {
 }
 // flags: 1=외래어, 2=어인정, 4=명사 아님(깐깐 제외)
 const kkPass = (f, o) => !((f & 2) && !o.injeong) && !((f & 1) && o.woori) && !((f & 4) && o.strict);
+const kkKey = o => `${+!!o.woori}${+!!o.injeong}${+!!o.strict}`;
 function kkIndex(o) {
-  const key = `${+!!o.woori}${+!!o.injeong}${+!!o.strict}`;
+  const key = kkKey(o);
   if (KK.idx[key]) return KK.idx[key];
   const mk = () => ({ all: new Map(), 2: new Map(), 3: new Map() });
   const st = mk(), en = mk(), syl = new Map(), bump = (m, c) => m.set(c, (m.get(c) || 0) + 1);
@@ -2394,6 +2396,7 @@ function renderKkutu(room) {
   const g = room.game;
   if (!g || g.type !== "kkutu") return kkLobby(room);
   if (!KK.map) kkLoadDict();
+  else if (g.opts && !KK.warm?.[kkKey(g.opts)]) { (KK.warm ||= {})[kkKey(g.opts)] = 1; setTimeout(() => kkIndex(g.opts), 0); }
   if (g.status === "finished") return finishedHtml(room, g);
   const ps = players(room), me = ps.some(p => p.uid === S.uid), myTurn = g.currentTurnUid === S.uid && g.phase === "play" && me;
   const cur = ps.find(p => p.uid === g.currentTurnUid), mission = g.opts.mission && g.ms ? g.ms[g.mi % g.ms.length] : "";
@@ -2932,16 +2935,22 @@ document.addEventListener("keydown", e => {
 function tick() {
   const room = S.room, g = room?.game, dl = deadlineOf(g), el = $("x99TurnTimer");
   if (el) el.textContent = dl ? Math.max(0, Math.ceil((dl - now()) / 1000)) + "초" : "";
-  if (g && g.type === "kkutu" && g.status === "playing") kkTick(g);
   if (!dl || !S.uid || now() < dl) return;
   const over = now() - dl, host = room.hostUid === S.uid;
-  const delay = isTurnGame(g) ? (g.currentTurnUid === S.uid ? 300 : host ? 4000 : 9000) : (host ? 300 : 4000);
+  const delay = g.type === "kkutu" ? (g.currentTurnUid === S.uid || host ? 250 : 1200)
+    : isTurnGame(g) ? (g.currentTurnUid === S.uid ? 300 : host ? 4000 : 9000) : (host ? 300 : 4000);
   if (over < delay) return;
   const key = gameKey(g);
   if (S.lastTry === key && now() - S.lastTryAt < 3000) return;
   S.lastTry = key; S.lastTryAt = now();
   ACTIONS.expire(key).catch(e => console.warn("시간 초과 처리 실패:", e));
 }
-setInterval(tick, 250);
+setInterval(tick, 150);
+(function kkRaf() {
+  const g = S.room?.game;
+  if (g && g.type === "kkutu" && g.status === "playing") kkTick(g);
+  requestAnimationFrame(kkRaf);
+})();
+authReady.then(() => kkLoadDict()).catch(() => {}); // 사전을 미리 받아 둬서 방에 들어가면 바로 쓸 수 있게
 </script>
 </body></html>
