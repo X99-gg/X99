@@ -1,10 +1,10 @@
-
 import express from "express";
 import cors from "cors";
 import http from "http";
 import { Server } from "socket.io";
 import pg from "pg";
 import "dotenv/config";
+import crypto from "node:crypto";
 
 const { Pool } = pg;
 const app = express();
@@ -227,6 +227,12 @@ app.post("/api/rooms/:code/join", async (req, res) => {
   } finally {
     client.release();
   }
+});
+
+// 방 조회 (프런트엔드 트랜잭션 어댑터용)
+app.get("/api/rooms/:code", async (req,res)=>{
+  try { const room=await getRoom(req.params.code); if(!room)return res.status(404).json({error:"ROOM_NOT_FOUND"}); res.json({room}); }
+  catch(e){console.error(e);res.status(500).json({error:"ROOM_LOAD_FAILED"});}
 });
 
 // 방 데이터 변경
@@ -475,6 +481,31 @@ io.on("connection", socket => {
     socket.leave(`room:${code}`);
   });
 });
+
+// X99 사용자 경제/상품 코드 API
+async function ensureUser(uid){
+  await db.query(`INSERT INTO users(uid,coins,unlocked_games) VALUES($1,0,'[]'::jsonb) ON CONFLICT(uid) DO NOTHING`,[uid]);
+  const r=await db.query(`SELECT coins,unlocked_games FROM users WHERE uid=$1`,[uid]);
+  return {coins:Number(r.rows[0].coins)||0,unlocked:Array.isArray(r.rows[0].unlocked_games)?r.rows[0].unlocked_games:[]};
+}
+app.get('/api/users/:uid',async(req,res)=>{try{const state=await ensureUser(String(req.params.uid).slice(0,100));res.json(state)}catch(e){console.error(e);res.status(500).json({error:'USER_LOAD_FAILED'})}});
+app.post('/api/coins/add',async(req,res)=>{
+ const {uid,amount}=req.body||{}; if(!uid||amount!==1)return res.status(400).json({error:'INVALID_AMOUNT'});
+ const c=await db.connect();try{await c.query('BEGIN');await c.query(`INSERT INTO users(uid,coins,unlocked_games) VALUES($1,0,'[]'::jsonb) ON CONFLICT(uid) DO NOTHING`,[uid]);
+ const r=await c.query(`UPDATE users SET coins=coins+1,updated_at=NOW() WHERE uid=$1 AND (last_award_at IS NULL OR last_award_at < NOW()-INTERVAL '9 seconds') RETURNING coins,unlocked_games`,[uid]);
+ if(!r.rowCount)throw new Error('COIN_COOLDOWN');await c.query('UPDATE users SET last_award_at=NOW() WHERE uid=$1',[uid]);await c.query('COMMIT');res.json({coins:r.rows[0].coins,unlocked:r.rows[0].unlocked_games||[]});
+ }catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}
+});
+app.post('/api/coins/unlock',async(req,res)=>{const {uid,game,cost}=req.body||{};if(!uid||!Number.isInteger(Number(game))||Number(game)<0||!Number.isFinite(Number(cost))||Number(cost)<0)return res.status(400).json({error:'INVALID_REQUEST'});const c=await db.connect();try{await c.query('BEGIN');await c.query(`INSERT INTO users(uid,coins,unlocked_games) VALUES($1,0,'[]'::jsonb) ON CONFLICT(uid) DO NOTHING`,[uid]);const q=await c.query('SELECT coins,unlocked_games FROM users WHERE uid=$1 FOR UPDATE',[uid]);const u=q.rows[0],unlocked=u.unlocked_games||[];if(unlocked.includes(Number(game))){await c.query('COMMIT');return res.json({coins:u.coins,unlocked})}if(Number(u.coins)<Number(cost))throw new Error('not-enough');const next=[...unlocked,Number(game)];const r=await c.query('UPDATE users SET coins=coins-$2,unlocked_games=$3,updated_at=NOW() WHERE uid=$1 RETURNING coins',[uid,Number(cost),JSON.stringify(next)]);await c.query('COMMIT');res.json({coins:r.rows[0].coins,unlocked:next})}catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}});
+const adminToken=uid=>crypto.createHmac('sha256',process.env.ADMIN_SECRET||'').update(String(uid)).digest('hex');
+const isAdmin=(uid,token)=>{if(!process.env.ADMIN_UID||!process.env.ADMIN_SECRET||uid!==process.env.ADMIN_UID||typeof token!=='string')return false;const a=Buffer.from(token),b=Buffer.from(adminToken(uid));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
+app.get('/api/admin/check',(req,res)=>{const uid=String(req.query.uid||'');if(uid&&process.env.ADMIN_UID&&uid===process.env.ADMIN_UID&&process.env.ADMIN_SECRET)return res.json({admin:true,token:adminToken(uid)});res.json({admin:false})});
+app.get('/api/admin/codes',async(req,res)=>{const {uid,token}=req.query;if(!isAdmin(String(uid||''),String(token||'')))return res.status(403).json({error:'ADMIN_ONLY'});try{const q=await db.query('SELECT code,coins,unlock_game,max_uses,uses,EXTRACT(EPOCH FROM expires_at)*1000 AS expires_at,note FROM product_codes ORDER BY created_at DESC LIMIT 200');res.json({codes:q.rows.map(x=>({code:x.code,coins:x.coins,unlockGame:x.unlock_game,maxUses:x.max_uses,uses:x.uses,expiresAt:Number(x.expires_at),note:x.note}))})}catch(e){console.error(e);res.status(500).json({error:'CODE_LIST_FAILED'})}});
+app.post('/api/admin/codes',async(req,res)=>{const {uid,token,code,coins=0,unlockGame=-1,maxUses=1,expiresAt,note=''}=req.body||{};if(!isAdmin(String(uid||''),String(token||'')))return res.status(403).json({error:'ADMIN_ONLY'});if(!/^[A-Z0-9_-]{4,24}$/.test(String(code||''))||(!Number(coins)&&Number(unlockGame)<0))return res.status(400).json({error:'INVALID_CODE'});try{await db.query(`INSERT INTO product_codes(code,coins,unlock_game,max_uses,expires_at,note) VALUES($1,$2,$3,$4,TO_TIMESTAMP($5/1000.0),$6)`,[code,Math.max(0,Math.floor(coins)),Math.floor(unlockGame),Math.max(1,Math.floor(maxUses)),Number(expiresAt)||Date.UTC(2100,0,1),String(note).slice(0,40)]);res.json({ok:true})}catch(e){res.status(400).json({error:e.code==='23505'?'CODE_EXISTS':e.message})}});
+app.delete('/api/admin/codes/:code',async(req,res)=>{const {uid,token}=req.query;if(!isAdmin(String(uid||''),String(token||'')))return res.status(403).json({error:'ADMIN_ONLY'});try{await db.query('DELETE FROM product_codes WHERE code=$1',[req.params.code]);res.json({ok:true})}catch(e){res.status(500).json({error:'CODE_DELETE_FAILED'})}});
+app.post('/api/admin/grant',async(req,res)=>{const {uid,token,targetUid,amount}=req.body||{};if(!isAdmin(String(uid||''),String(token||'')))return res.status(403).json({error:'ADMIN_ONLY'});const n=Math.floor(Number(amount));if(!targetUid||!Number.isInteger(n)||n<0||n>100000)return res.status(400).json({error:'INVALID_AMOUNT'});try{await db.query(`INSERT INTO users(uid,coins,unlocked_games) VALUES($1,$2,'[]'::jsonb) ON CONFLICT(uid) DO UPDATE SET coins=users.coins+EXCLUDED.coins,updated_at=NOW()`,[targetUid,n]);res.json(await ensureUser(targetUid))}catch(e){res.status(500).json({error:'GRANT_FAILED'})}});
+app.post('/api/codes/redeem',async(req,res)=>{const {uid,code}=req.body||{};if(!uid||!code)return res.status(400).json({error:'INVALID_CODE'});const c=await db.connect();try{await c.query('BEGIN');const q=await c.query('SELECT * FROM product_codes WHERE code=$1 FOR UPDATE',[String(code).toUpperCase()]);if(!q.rowCount)throw new Error('CODE_NOT_FOUND');const p=q.rows[0];if(p.expires_at&&new Date(p.expires_at).getTime()<Date.now())throw new Error('CODE_EXPIRED');if(p.uses>=p.max_uses)throw new Error('CODE_USED_UP');const dupe=await c.query('SELECT 1 FROM code_redemptions WHERE code=$1 AND uid=$2',[p.code,uid]);if(dupe.rowCount)throw new Error('CODE_ALREADY_REDEEMED');await c.query(`INSERT INTO users(uid,coins,unlocked_games) VALUES($1,0,'[]'::jsonb) ON CONFLICT(uid) DO NOTHING`,[uid]);const u=await c.query('SELECT coins,unlocked_games FROM users WHERE uid=$1 FOR UPDATE',[uid]);let unlocked=u.rows[0].unlocked_games||[];if(p.unlock_game>=0&&!unlocked.includes(p.unlock_game))unlocked=[...unlocked,p.unlock_game];const coins=Number(u.rows[0].coins)+Number(p.coins);await c.query('UPDATE users SET coins=$2,unlocked_games=$3,updated_at=NOW() WHERE uid=$1',[uid,coins,JSON.stringify(unlocked)]);await c.query('INSERT INTO code_redemptions(code,uid) VALUES($1,$2)',[p.code,uid]);await c.query('UPDATE product_codes SET uses=uses+1 WHERE code=$1',[p.code]);await c.query('COMMIT');res.json({coins:p.coins,game:p.unlock_game,state:{coins,unlocked}})}catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}});
+app.post('/api/cleanup',async(req,res)=>{try{await cleanupRooms();res.json({ok:true})}catch(e){res.status(500).json({error:'CLEANUP_FAILED'})}});
 
 // 만료된 방 정리
 async function cleanupRooms() {
