@@ -40,10 +40,24 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
 #multiGame.gamefull>*{max-width:760px;margin-left:auto;margin-right:auto}
 #multiGame.gamefull .mgbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 #multiGame.gamefull .gamebox{box-shadow:none}
+
+/* 설정 · 코드 · 개발자 */
+.gear{padding:8px 11px;font-size:16px;line-height:1}
+.modal{position:fixed;inset:0;background:#0f172a99;z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:5vh 14px}
+.modal .box{background:#fff;border-radius:18px;max-width:520px;width:100%;padding:22px;box-shadow:0 12px 40px #0004}
+.modal h2{margin:0 0 4px}.modal h4{margin:20px 0 8px;font-size:15px}
+.modal .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.modal .row>input{flex:1;min-width:140px}
+.modal input,.modal select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--text);width:100%}
+.modal .seg{display:flex;gap:6px}.modal .seg button{flex:1}.modal .seg button.on{background:var(--blue);color:#fff}
+.modal .msg{min-height:20px;font-size:14px;margin:8px 0 0;color:#526176}.modal .msg.ok{color:#15803d}.modal .msg.err{color:#b91c1c}
+.modal .idbox{font:12px ui-monospace,monospace;background:var(--panel2);border-radius:8px;padding:8px 10px;word-break:break-all}
+.modal table{width:100%;border-collapse:collapse;font-size:13px}.modal td,.modal th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+.modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.calm *,body.calm *::before{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo">X99</div><div class="hdr-right"><span class="coin-pill" id="coinPill" title="혼자 하기를 하면 코인을 얻어">🪙 0</span><button class="ghost" onclick="showHome()">홈</button></div></header>
+<header><div class="logo" onclick="x99LogoTap()" style="user-select:none;-webkit-user-select:none;cursor:default">X99</div><div class="hdr-right"><span class="coin-pill" id="coinPill" title="혼자 하기를 하면 코인을 얻어">🪙 0</span><button class="ghost gear" onclick="openSettings()" title="설정" aria-label="설정">⚙️</button><button class="ghost" onclick="showHome()">홈</button></div></header>
 <main>
 <section id="home">
  <div class="hero">
@@ -97,6 +111,25 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
 </section>
 <div class="footer">X99 · MINI GAME COLLECTION</div>
 </main>
+<div id="setModal" class="modal hidden" onclick="if(event.target===this)closeSettings()">
+ <div class="box">
+  <div class="row" style="justify-content:space-between"><h2>⚙️ 설정</h2><button class="ghost" onclick="closeSettings()">닫기</button></div>
+  <h4>기본 닉네임</h4>
+  <div class="row"><input id="setNick" maxlength="12" placeholder="방 만들기·참가 때 자동으로 채워져"><button class="primary" onclick="saveNick()">저장</button></div>
+  <h4>글자·화면 크기</h4>
+  <div class="seg" id="setSize"><button data-v="0.92">작게</button><button data-v="1">보통</button><button data-v="1.12">크게</button></div>
+  <h4>움직임</h4>
+  <div class="seg" id="setCalm"><button data-v="0">기본</button><button data-v="1">움직임 줄이기</button></div>
+  <h4>상품 코드</h4>
+  <div class="row"><input id="codeInput" maxlength="30" placeholder="코드를 입력해 줘" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="primary" onclick="redeemCode()">사용</button></div>
+  <p class="msg" id="codeMsg"></p>
+  <h4>내 정보</h4>
+  <p class="notice" style="margin:0 0 6px">보유 코인 <b id="setCoins">🪙 0</b></p>
+  <div class="idbox" id="setUid">연결 중…</div>
+  <div class="row" style="margin-top:8px"><button class="ghost" onclick="copyUid()">내 ID 복사</button><button class="ghost" onclick="resetLocalSettings()">설정 초기화</button></div>
+ </div>
+</div>
+
 
 <!-- ===================== 화면 / 솔로 게임 ===================== -->
 <script>
@@ -147,6 +180,7 @@ async function unlockMulti(i){
  try{const st=await window.x99CloudUnlock(i,UNLOCK_COST);window.x99SetCoinState(st.coins,st.unlocked);return true}
  catch(e){console.warn(e);alert('잠금 해제에 실패했어. Firestore 보안 규칙(users)을 확인해 줘.');window.x99LoadCoins&&window.x99LoadCoins();return false}
 }
+window.X99_NAMES=multiNames.map(x=>x[1]);
 function card(item,i,type){const ready=type==='solo'?!!SOLO[i]:MULTI_READY.has(i);const lock=type==='multi'&&ready&&!isUnlocked(i);return `<button class="card${lock?' locked':''}" ${ready?`onclick="${type==='solo'?`openSolo(${i})`:`openMulti(${i})`}"`:"disabled"}><div class="emoji">${item[0]}</div><h3>${String(i+1).padStart(2,'0')}. ${item[1]}</h3><small>${!ready?'제작 중':lock?`🔒 ${UNLOCK_COST}코인으로 해금`:'플레이 가능'}</small></button>`}
 function renderMultiGrid(){document.getElementById('multiGrid').innerHTML=multiNames.map((x,i)=>card(x,i,'multi')).join('');const f=document.getElementById('featured');if(f&&window.renderFeatured)window.renderFeatured()}
 
@@ -1241,260 +1275,74 @@ window.renderFeatured=()=>{document.getElementById('featured').innerHTML=[[soloN
 
 <!-- ===================== Firebase 멀티플레이 ===================== -->
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {
-  getFirestore, initializeFirestore, doc, getDoc, setDoc, runTransaction, onSnapshot, serverTimestamp,
-  collection, query, where, orderBy, limit, getDocs, deleteDoc, addDoc, Timestamp
-} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyAXPwUqoaMiFpT2xP0L8oqxGonbp0gqOLw",
-  authDomain: "x99upgrade.firebaseapp.com",
-  projectId: "x99upgrade",
-  storageBucket: "x99upgrade.firebasestorage.app",
-  messagingSenderId: "381244716584",
-  appId: "1:381244716584:web:7eb1e6351bba98f026a71d",
-  measurementId: "G-JRPE679HXE"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-// 일부 네트워크(회사·학교·일부 통신사)에서 실시간 연결이 버퍼링돼 늦게 도착하는 문제를 자동 감지해서 피해 가
-const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+import { io } from "https://cdn.socket.io/4.8.1/socket.io.esm.min.js";
+const SERVER_URL = "https://x99-avn4.onrender.com";
 const S = window.X99;
 const $ = id => document.getElementById(id);
 const now = () => Date.now();
 const MAX_PLAYERS = 10, IDLE_TTL = 3 * 3600e3, END_TTL = 2 * 3600e3, REVEAL_MS = 3000;
-const REVEAL_BY = { ox: 3500, quiz: 3500, rps: 2200, coin: 2200, dice: 2500, typing: 2500 }; // 정답 공개 후 다음 문제까지 대기(ms)
-const touch = (ms = IDLE_TTL) => ({ lastActiveAt: now(), expiresAt: Timestamp.fromMillis(now() + ms) });
+const REVEAL_BY = { ox: 3500, quiz: 3500, rps: 2200, coin: 2200, dice: 2500, typing: 2500 };
+const Timestamp = { fromMillis: ms => ms, now: () => Date.now() };
+const touch = (ms = IDLE_TTL) => ({ lastActiveAt: now(), expiresAt: now() + ms });
 const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
-let unsubRoom = null, unsubChat = null;
-
-const authReady = signInAnonymously(auth);
-/* ---------- 코인 (Firestore users/{uid}) ---------- */
-const coinRef = () => doc(db, "users", S.uid);
-const coinData = d => ({ coins: Number(d?.coins) || 0, unlocked: Array.isArray(d?.unlocked) ? d.unlocked : [] });
-window.x99LoadCoins = async function () {
-  const snap = await getDoc(coinRef());
-  if (!snap.exists()) { await setDoc(coinRef(), { coins: 0, unlocked: [], lastAward: serverTimestamp() }); window.x99SetCoinState(0, []); return; }
-  const st = coinData(snap.data()); window.x99SetCoinState(st.coins, st.unlocked);
+let unsubRoom = null, unsubChat = null, socket = null, chatMessages = [];
+const uidKey = "x99_uid_v1";
+let uid = localStorage.getItem(uidKey);
+if (!uid) { uid = crypto.randomUUID ? crypto.randomUUID() : "u" + Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem(uidKey, uid); }
+const authReady = Promise.resolve({ user: { uid } });
+const api = async (path, options={}) => {
+  const res = await fetch(SERVER_URL + path, { ...options, headers: { "Content-Type":"application/json", ...(options.headers||{}) } });
+  let data={}; try { data=await res.json(); } catch {}
+  if (!res.ok) { const e=new Error(data.error || `HTTP_${res.status}`); e.status=res.status; throw e; }
+  return data;
 };
-window.x99CloudAdd = async function (n) {
-  return runTransaction(db, async tx => {
-    const snap = await tx.get(coinRef());
-    if (!snap.exists()) throw new Error("no-user-doc");
-    const st = coinData(snap.data()); // 규칙: 한 번에 +1, 9초 간격
-    if (n !== 1) throw new Error("bad-amount");
-    tx.update(coinRef(), { coins: st.coins + 1, lastAward: serverTimestamp() });
-    return { coins: st.coins + 1, unlocked: st.unlocked };
-  });
-};
-window.x99CloudUnlock = async function (i, cost) {
-  return runTransaction(db, async tx => {
-    const snap = await tx.get(coinRef());
-    const st = coinData(snap.data());
-    if (st.unlocked.includes(i)) return st;
-    if (st.coins < cost) throw new Error("not-enough");
-    const next = { coins: st.coins - cost, unlocked: [...st.unlocked, i] };
-    tx.update(coinRef(), { coins: next.coins, unlocked: next.unlocked });
-    return next;
-  });
-};
-authReady.then(cred => {
-  S.uid = cred.user.uid;
-  if ($("roomStatus")) $("roomStatus").textContent = "서버에 연결됐어. 방을 만들 수 있어.";
-  cleanupExpiredRooms().catch(e => console.warn("만료된 방 정리 실패:", e));
-  window.x99LoadCoins().catch(e => console.warn("코인 불러오기 실패:", e));
-}).catch(error => showFirebaseError(error, $("roomStatus")));
-
-function showFirebaseError(error, target) {
-  console.error(error);
-  const code = error?.code || "";
-  let text;
-  if (code.includes("permission-denied")) text = "서버 보안 규칙에서 권한이 거부됐어. Firestore 규칙을 확인해 줘.";
-  else if (code.includes("auth/operation-not-allowed")) text = "서버에서 익명 로그인이 꺼져 있어. Authentication에서 익명 로그인을 켜 줘.";
-  else if (code.includes("auth/network-request-failed")) text = "인터넷 연결을 확인하고 다시 시도해 줘.";
-  else text = "연결에 실패했어. 인터넷과 서버 설정을 확인한 뒤 다시 시도해 줘.";
-  if (target) target.textContent = text;
-  return text;
+const post = (path, body={}) => api(path,{method:"POST",body:JSON.stringify(body)});
+const put = (path, body={}) => api(path,{method:"PATCH",body:JSON.stringify(body)});
+const stamp = v => typeof v === "number" ? v : (v ? new Date(v).getTime() : 0);
+const normalizeRoom = r => r && ({...r, createdAt:stamp(r.createdAt),lastActiveAt:stamp(r.lastActiveAt),expiresAt:stamp(r.expiresAt),selectedGameAt: r.selectedGameAt==null?null:Number(r.selectedGameAt)});
+const coinData = d => ({ coins:Number(d?.coins)||0, unlocked:Array.isArray(d?.unlocked)?d.unlocked:[] });
+const gname = i => (window.X99_NAMES && window.X99_NAMES[i]) || "";
+window.x99LoadCoins = async function(){ const d=await api(`/api/users/${encodeURIComponent(S.uid)}`); window.x99SetCoinState(d.coins,d.unlocked); };
+window.x99CloudAdd = async function(n){ if(n!==1) throw new Error("bad-amount"); const d=await post("/api/coins/add",{uid:S.uid,amount:1}); window.x99SetCoinState(d.coins,d.unlocked); return d; };
+window.x99CloudUnlock = async function(i,cost){ const d=await post("/api/coins/unlock",{uid:S.uid,game:Number(i),cost:Number(cost)}); window.x99SetCoinState(d.coins,d.unlocked); return d; };
+window.x99Redeem = async function(code){ const d=await post("/api/codes/redeem",{uid:S.uid,code}); window.x99SetCoinState(d.state.coins,d.state.unlocked); return {coins:d.coins,gameName:d.game>=0?gname(d.game):""}; };
+let devToken = "";
+window.x99DevOpen = async function(){ try { const d=await api(`/api/admin/check?uid=${encodeURIComponent(S.uid)}`); if(!d.admin)return; devToken=d.token||""; devShow(); } catch(e){} };
+const ALPHA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function genCode(){const b=crypto.getRandomValues(new Uint8Array(12));const t=[...b].map(x=>ALPHA[x%ALPHA.length]).join("");return t.slice(0,4)+"-"+t.slice(4,8)+"-"+t.slice(8,12);}
+function devShow(){
+ let m=$("devModal"); if(!m){m=document.createElement("div");m.id="devModal";m.className="modal";m.addEventListener("click",e=>{if(e.target===m)m.classList.add("hidden")});document.body.appendChild(m);
+ const names=Array.from({length:49},(_,i)=>gname(i));const opts='<option value="-1">잠금 해제 없음</option>'+names.map((n,i)=>i===0?"":`<option value="${i}">${String(i+1).padStart(2,"0")}. ${esc(n)}</option>`).join("");
+ m.innerHTML=`<div class="box" style="max-width:640px"><div class="row" style="justify-content:space-between"><h2>🛠 개발자 모드</h2><button class="ghost" id="devClose">닫기</button></div><h4>코드 만들기</h4><div class="grid2"><div><label>코드 (비우면 자동 생성)</label><input id="dvCode" maxlength="24" placeholder="예: WELCOME-2026"></div><div><label>코인</label><input id="dvCoins" type="number" min="0" max="100000" value="10"></div><div><label>게임 잠금 해제</label><select id="dvGame">${opts}</select></div><div><label>사용 가능 횟수</label><input id="dvMax" type="number" min="1" max="100000" value="1"></div><div><label>유효 기간(일, 0=무기한)</label><input id="dvDays" type="number" min="0" max="3650" value="30"></div><div><label>메모</label><input id="dvNote" maxlength="40"></div></div><div class="row" style="margin-top:12px"><button class="primary" id="dvMake">코드 만들기</button><button class="ghost" id="dvRefresh">목록 새로고침</button></div><p class="msg" id="dvMsg"></p><h4>내 코인 지급 (테스트용)</h4><div class="row"><input id="dvGrant" type="number" value="100" min="0"><button class="ghost" id="dvGrantBtn">내 계정에 코인 추가</button></div><h4>코드 목록</h4><div id="dvList" style="overflow:auto"></div></div>`;
+ const msg=(t,c="")=>{$("dvMsg").textContent=t;$("dvMsg").className="msg "+c;};
+ $("devClose").onclick=()=>m.classList.add("hidden");
+ $("dvMake").onclick=async()=>{try{let code=$("dvCode").value.trim().toUpperCase().replace(/\s+/g,"")||genCode();if(!/^[A-Z0-9_-]{4,24}$/.test(code))return msg("코드는 영문·숫자·-·_ 4~24자야.","err");const coins=Math.max(0,Math.floor(+$("dvCoins").value||0)),game=+$("dvGame").value,maxUses=Math.max(1,Math.floor(+$("dvMax").value||1)),days=Math.max(0,Math.floor(+$("dvDays").value||0));if(!coins&&game<0)return msg("코인이나 잠금 해제 중 하나는 있어야 해.","err");await post("/api/admin/codes",{uid:S.uid,token:devToken,code,coins,unlockGame:game,maxUses,expiresAt:days?Date.now()+days*864e5:Date.UTC(2100,0,1),note:$("dvNote").value.trim().slice(0,40)});$("dvCode").value="";msg("만들었어: "+code,"ok");try{navigator.clipboard.writeText(code)}catch{}devList();}catch(e){msg("실패: "+e.message,"err")}};
+ $("dvRefresh").onclick=devList;
+ $("dvGrantBtn").onclick=async()=>{try{const d=await post("/api/admin/grant",{uid:S.uid,token:devToken,targetUid:S.uid,amount:Math.max(0,Math.floor(+$("dvGrant").value||0))});window.x99SetCoinState(d.coins,d.unlocked);msg(`코인 지급 완료 (현재 ${d.coins})`,"ok")}catch(e){msg("실패: "+e.message,"err")}};
+ $("dvList").addEventListener("click",async e=>{const b=e.target.closest("[data-del]");if(!b||!confirm(b.dataset.del+" 코드를 삭제할까?"))return;try{await api(`/api/admin/codes/${encodeURIComponent(b.dataset.del)}?uid=${encodeURIComponent(S.uid)}&token=${encodeURIComponent(devToken)}`,{method:"DELETE"});devList()}catch(er){msg("삭제 실패: "+er.message,"err")}});
+ }
+ m.classList.remove("hidden");devList();
 }
-const errTarget = () => S.code ? $("roomInfo") : $("roomStatus");
-const msg = t => { const el = $("mgMsg") || $("roomInfo"); if (el) el.textContent = t || ""; };
+async function devList(){const box=$("dvList");if(!box)return;try{const d=await api(`/api/admin/codes?uid=${encodeURIComponent(S.uid)}&token=${encodeURIComponent(devToken)}`);const names=Array.from({length:49},(_,i)=>gname(i));box.innerHTML=d.codes.length?`<table><tr><th>코드</th><th>보상</th><th>사용</th><th>만료</th><th></th></tr>`+d.codes.map(r=>{const exp=stamp(r.expiresAt),forever=exp>=Date.UTC(2099,0,1);return `<tr><td><b>${esc(r.code)}</b><br><small>${esc(r.note||"")}</small></td><td>${r.coins?"🪙"+r.coins:""} ${r.unlockGame>=0?esc(names[r.unlockGame]||""):""}</td><td>${r.uses}/${r.maxUses}</td><td>${forever?"무기한":new Date(exp).toLocaleDateString("ko-KR")}</td><td><button class="ghost" data-del="${esc(r.code)}">삭제</button></td></tr>`}).join("")+"</table>":'<p class="notice">아직 만든 코드가 없어.</p>';}catch(e){box.textContent="목록을 불러오지 못했어: "+e.message}}
 
-// 만료된 방(과 채팅)을 방문 시 정리
-async function cleanupExpiredRooms() {
-  const snap = await getDocs(query(collection(db, "rooms"), where("expiresAt", "<=", Timestamp.now()), limit(20)));
-  for (const r of snap.docs) {
-    await deleteMessages(r.id).catch(() => {});
-    await deleteDoc(r.ref);
-  }
-  if (snap.size) console.info(`만료된 X99 방 ${snap.size}개를 정리했어.`);
-}
-async function deleteMessages(code) {
-  const ms = await getDocs(query(collection(db, "rooms", code, "messages"), limit(500)));
-  await Promise.all(ms.docs.map(d => deleteDoc(d.ref)));
-}
+S.uid=uid;
+const socketReady = new Promise((resolve,reject)=>{socket=io(SERVER_URL,{transports:["websocket","polling"],timeout:15000});socket.once("connect",resolve);socket.once("connect_error",reject)});
+socket?.on("room:update",room=>{if(!S.code)return;room=normalizeRoom(room);S.latest=room;if(!(room.memberUids||[]).includes(S.uid)){resetRoomUI("방에서 나왔어.");return;}if(S.optAt&&(room.lastActiveAt||0)<S.optAt&&now()-S.optAt<5000)return;S.optAt=0;S.room=room;showRoomUI(room);if(Number.isInteger(room.selectedGame)){const key=`${S.code}:${room.selectedGameAt||room.selectedGame}`;if(S.syncKey!==key){S.syncKey=key;window.showMulti();window.renderX99MultiGame(room.selectedGame)}}window.x99Render();});
+socket?.on("chat:new",m=>{chatMessages.push(m);chatMessages=chatMessages.slice(-40);renderChat();});
+socket?.on("room:error",e=>console.warn("방 연결 오류",e));
+authReady.then(async cred=>{S.uid=cred.user.uid;try{await socketReady;if($("roomStatus"))$("roomStatus").textContent="서버에 연결됐어. 방을 만들 수 있어.";await cleanupExpiredRooms();await window.x99LoadCoins()}catch(e){showFirebaseError(e,$("roomStatus"))}}).catch(e=>showFirebaseError(e,$("roomStatus")));
+function showFirebaseError(error,target){console.error(error);let text=error?.message||"서버 연결에 실패했어. 잠시 뒤 다시 시도해 줘.";if(target)target.textContent=text;return text;}
+const errTarget=()=>S.code?$("roomInfo"):$ ("roomStatus");
+const msg=t=>{const el=$("mgMsg")||$("roomInfo");if(el)el.textContent=t||""};
+async function cleanupExpiredRooms(){try{await post("/api/cleanup",{});}catch(e){console.warn("만료 방 정리 실패",e)}}
+async function deleteMessages(code){try{await api(`/api/rooms/${code}/messages`,{method:"DELETE",body:JSON.stringify({uid:S.uid})})}catch{}}
 
-/* ---------- 한글 유틸 ---------- */
-const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
-function chosungOf(s) {
-  return [...s].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c <= 11171 ? CHO[Math.floor(c / 588)] : ch; }).join("");
-}
-// 두음법칙: 마지막 글자로 시작할 수 있는 글자 목록
-function allowedStarts(ch) {
-  const c = ch.charCodeAt(0) - 0xAC00;
-  if (c < 0 || c > 11171) return [ch];
-  const cho = Math.floor(c / 588), jung = Math.floor((c % 588) / 28), jong = c % 28;
-  const make = ncho => String.fromCharCode(0xAC00 + ncho * 588 + jung * 28 + jong);
-  const out = [ch];
-  if (cho === 5) out.push(make([2, 3, 6, 7, 12, 17, 20].includes(jung) ? 11 : 2)); // ㄹ → ㅇ / ㄴ
-  if (cho === 2 && [2, 6, 12, 17, 20].includes(jung)) out.push(make(11));           // ㄴ → ㅇ
-  return [...new Set(out)];
-}
-window.__x99Hangul = { chosungOf, allowedStarts };
-
-/* ---------- 방 UI ---------- */
-function setHtmlKeep(el, html) {
-  if (el.__html === html) return;
-  el.__html = html;
-  const vals = {};
-  el.querySelectorAll("input,select").forEach(n => { if (n.id) vals[n.id] = n.value; });
-  const ae = document.activeElement;
-  const fid = ae && el.contains(ae) ? ae.id : null;
-  const ss = fid ? ae.selectionStart : null;
-  el.innerHTML = html;
-  Object.entries(vals).forEach(([id, v]) => { const n = document.getElementById(id); if (n) n.value = v; });
-  if (fid) { const n = document.getElementById(fid); if (n && !n.disabled) { n.focus(); try { if (ss != null) n.setSelectionRange(ss, ss); } catch {} } }
-}
-
-function showRoomUI(room) {
-  $("roomEntry").classList.add("hidden");
-  $("roomPanel").classList.remove("hidden");
-  $("roomCode").textContent = S.code;
-  const players = room.players || [], spectators = room.spectators || [];
-  $("roomRoster").innerHTML = players.map(p => `<span>${p.uid === room.hostUid ? "👑" : "🎮"} ${esc(p.name)}</span>`).join("") + spectators.map(p => `<span>👀 ${esc(p.name)}</span>`).join("");
-  $("roomInfo").textContent = `${players.length}/${MAX_PLAYERS}명 플레이 · ${spectators.length}명 관전` + (room.hostUid === S.uid ? " · 내가 방장이야" : "") + (S.ping ? ` · 저장 ${S.ping}ms${S.ping > 700 ? " (느린 편이야)" : ""}` : "");
-  const jr = $("joinResult");
-  if (jr) jr.textContent = "";
-}
-
-function resetRoomUI(text) {
-  if (unsubRoom) { unsubRoom(); unsubRoom = null; }
-  if (unsubChat) { unsubChat(); unsubChat = null; }
-  if (window.x99StopLocal) window.x99StopLocal();
-  document.body.style.overflow = ""; S.fsOff = null;
-  S.code = null; S.room = null; S.syncKey = null; S.optAt = 0; S.latest = null;
-  $("roomPanel").classList.add("hidden");
-  $("roomEntry").classList.remove("hidden");
-  $("multiGame").classList.add("hidden");
-  $("multiGame").innerHTML = "";
-  $("x99ChatLog").innerHTML = '<span class="notice">첫 메시지를 남겨 봐!</span>';
-  if (text && $("roomStatus")) $("roomStatus").textContent = text;
-}
-
-function watchRoom(code) {
-  if (unsubRoom) unsubRoom();
-  unsubRoom = onSnapshot(doc(db, "rooms", code), snap => {
-    if (!snap.exists()) { resetRoomUI("이 방은 더 이상 존재하지 않아."); return; }
-    const room = snap.data();
-    S.latest = room;
-    if (!(room.memberUids || []).includes(S.uid)) { resetRoomUI("방에서 나왔어."); return; }
-    // 내가 방금 보낸 변경이 반영되기 전의 오래된 스냅샷은 건너뛰어서 화면이 깜빡이지 않게 해
-    if (S.optAt && (room.lastActiveAt || 0) < S.optAt && now() - S.optAt < 5000) return;
-    S.optAt = 0;
-    S.room = room;
-    showRoomUI(room);
-    if (Number.isInteger(room.selectedGame)) {
-      const key = `${code}:${room.selectedGameAt || room.selectedGame}`;
-      if (S.syncKey !== key) {
-        S.syncKey = key;
-        window.showMulti();
-        window.renderX99MultiGame(room.selectedGame);
-      }
-    }
-    window.x99Render();
-  }, error => showFirebaseError(error, errTarget()));
-}
-
-function watchChat(code) {
-  if (unsubChat) unsubChat();
-  unsubChat = onSnapshot(query(collection(db, "rooms", code, "messages"), orderBy("at", "desc"), limit(40)), snap => {
-    const log = $("x99ChatLog"); if (!log) return;
-    const list = snap.docs.map(d => d.data()).reverse();
-    const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
-    log.innerHTML = list.length ? list.map(m => `<div class="chat-line"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join("") : '<span class="notice">첫 메시지를 남겨 봐!</span>';
-    if (stick) log.scrollTop = log.scrollHeight;
-  }, e => console.warn("채팅 연결 실패:", e));
-}
-
-function enterRoom(code) { S.code = code; watchRoom(code); watchChat(code); }
-function makeRoomCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
-
-window.createRoom = async function () {
-  const status = $("roomStatus"), button = $("createRoomButton");
-  const name = ($("hostName").value.trim() || "방장").slice(0, 12);
-  if (S.code) return;
-  if (button) button.disabled = true;
-  if (status) status.textContent = "서버에 연결하고 있어...";
-  try {
-    const user = (await authReady).user;
-    let created = null;
-    for (let attempt = 0; attempt < 12 && !created; attempt++) {
-      const candidate = makeRoomCode(), ref = doc(db, "rooms", candidate);
-      const ok = await runTransaction(db, async tx => {
-        if ((await tx.get(ref)).exists()) return false;
-        tx.set(ref, {
-          hostUid: user.uid,
-          players: [{ uid: user.uid, name, joinedAt: now() }],
-          spectators: [], memberUids: [user.uid],
-          status: "waiting", selectedGame: null, selectedGameAt: null, game: null,
-          maxPlayers: MAX_PLAYERS, createdAt: serverTimestamp(), ...touch()
-        });
-        return true;
-      });
-      if (ok) created = candidate;
-    }
-    if (!created) throw new Error("ROOM_CODE_RETRY");
-    enterRoom(created);
-  } catch (error) {
-    showFirebaseError(error, status);
-  } finally {
-    if (button) button.disabled = false;
-  }
-};
-
-window.joinRoom = async function () {
-  const code = $("joinCode").value.trim(), output = $("joinResult");
-  const name = ($("joinName").value.trim() || "참가자").slice(0, 12);
-  if (S.code) return;
-  if (!/^\d{6}$/.test(code)) { output.textContent = "6자리 숫자 코드를 입력해 줘."; return; }
-  output.textContent = "방을 찾고 있어...";
-  try {
-    const user = (await authReady).user, ref = doc(db, "rooms", code);
-    await runTransaction(db, async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) throw new Error("ROOM_NOT_FOUND");
-      const room = snap.data();
-      if ((room.memberUids || []).includes(user.uid)) return; // 이미 참가 중이면 재접속
-      const players = room.players || [], spectators = room.spectators || [];
-      const role = $("joinRole")?.value || "player", entry = { uid: user.uid, name, joinedAt: now() };
-      const upd = { memberUids: [...(room.memberUids || []), user.uid], ...touch() };
-      if (role === "spectator") upd.spectators = [...spectators, entry];
-      else {
-        if (players.length >= (room.maxPlayers || MAX_PLAYERS)) throw new Error("ROOM_FULL");
-        upd.players = [...players, entry];
-      }
-      tx.update(ref, upd);
-    });
-    output.textContent = "방에 참가했어! 실시간 참가자 정보를 불러오는 중...";
-    enterRoom(code);
-  } catch (error) {
-    if (error.message === "ROOM_NOT_FOUND") output.textContent = "그 방 코드를 찾을 수 없어. 코드를 다시 확인해 줘.";
-    else if (error.message === "ROOM_FULL") output.textContent = "이 방은 플레이어 10명으로 가득 찼어. 관전자로 입장할 수 있어.";
-    else showFirebaseError(error, output);
-  }
-};
+function renderChat(){const log=$("x99ChatLog");if(!log)return;const stick=log.scrollTop+log.clientHeight>=log.scrollHeight-30;log.innerHTML=chatMessages.length?chatMessages.map(m=>`<div class="chat-line"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join(""):'<span class="notice">첫 메시지를 남겨 봐!</span>';if(stick)log.scrollTop=log.scrollHeight;}
+function watchRoom(code){if(unsubRoom)unsubRoom();socket.emit("room:watch",{code,uid:S.uid});unsubRoom=()=>socket.emit("room:unwatch",code);}
+async function watchChat(code){if(unsubChat)unsubChat();try{const d=await api(`/api/rooms/${code}/messages`);chatMessages=d.messages||[];renderChat();}catch(e){console.warn("채팅 불러오기 실패",e)}unsubChat=()=>{chatMessages=[]};}
+function enterRoom(code){S.code=code;watchRoom(code);watchChat(code);}
+window.createRoom=async function(){const status=$("roomStatus"),button=$("createRoomButton"),name=($("hostName").value.trim()||"방장").slice(0,12);if(S.code)return;if(button)button.disabled=true;if(status)status.textContent="서버에 연결하고 있어...";try{const d=await post("/api/rooms",{uid:S.uid,name});enterRoom(d.code)}catch(e){showFirebaseError(e,status)}finally{if(button)button.disabled=false}};
+window.joinRoom=async function(){const code=$("joinCode").value.trim(),output=$("joinResult"),name=($("joinName").value.trim()||"참가자").slice(0,12);if(S.code)return;if(!/^\d{6}$/.test(code)){output.textContent="6자리 숫자 코드를 입력해 줘.";return}output.textContent="방을 찾고 있어...";try{const role=$("joinRole")?.value||"player";await post(`/api/rooms/${code}/join`,{uid:S.uid,name,role});output.textContent="방에 참가했어! 실시간 참가자 정보를 불러오는 중...";enterRoom(code)}catch(e){if(e.message==="ROOM_NOT_FOUND")output.textContent="그 방 코드를 찾을 수 없어. 코드를 다시 확인해 줘.";else if(e.message==="ROOM_FULL")output.textContent="이 방은 플레이어 10명으로 가득 찼어. 관전자로 입장할 수 있어.";else showFirebaseError(e,output)}};
 
 /* ---------- 턴/종료 공통 로직 ---------- */
 function nextTurnUid(players, out, fromUid) {
@@ -1505,7 +1353,7 @@ function nextTurnUid(players, out, fromUid) {
   }
   return fromUid;
 }
-const finishUpdate = g => ({ game: { ...g, status: "finished" }, status: "finished", lastActiveAt: now(), expiresAt: Timestamp.fromMillis(now() + END_TTL) });
+const finishUpdate = g => ({ game: { ...g, status: "finished" }, status: "finished", lastActiveAt: now(), expiresAt: now() + END_TTL });
 const isTurnGame = g => ["wordchain", "baseball", "story", "forbid", "draw", "kkutu"].includes(g.type);
 const deadlineOf = g => {
   if (!g || g.status !== "playing") return null;
@@ -1528,75 +1376,19 @@ function afterLeave(game, uid, before, after) {
 // 동작 처리: ① 내 화면 상태로 먼저 계산해 검증 오류는 즉시 보여 주고, 성공하면 화면을 바로 갱신(0ms 체감)
 // ② 그다음 서버에 트랜잭션으로 안전하게 반영해. 서버가 거절하면 서버 상태로 되돌려.
 async function roomTx(fn) {
-  const opts = S.nextOpts || {}; S.nextOpts = null; // 호출 직전에 설정된 옵션(apply:false 등)
-  const uid = (await authReady).user.uid;
-  if (!S.code) throw new Error("먼저 방을 만들거나 참가해 줘.");
-  if (S.room) {
-    const pre = fn(S.room, uid);          // 규칙 위반이면 여기서 바로 오류가 나서 네트워크를 안 거쳐
-    if (!pre) return;
-    if (opts.onOptimistic) opts.onOptimistic();
-    if (opts.apply !== false) { S.room = { ...S.room, ...pre }; S.optAt = pre.lastActiveAt || now(); window.x99Render(); }
-  }
-  const ref = doc(db, "rooms", S.code), t0 = performance.now();
-  let wrote = false;
-  try {
-    await runTransaction(db, async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) throw new Error("방을 찾을 수 없어.");
-      const upd = fn(snap.data(), uid);
-      if (upd) { tx.update(ref, upd); wrote = true; }
-    });
-  } catch (e) {
-    S.optAt = 0;
-    if (S.latest) { S.room = S.latest; window.x99Render(); }
-    throw e;
-  }
-  if (!wrote && S.optAt) { S.optAt = 0; if (S.latest) { S.room = S.latest; window.x99Render(); } }
-  S.ping = Math.round(performance.now() - t0);
-  if (S.room) showRoomUI(S.room);
+  const opts=S.nextOpts||{}; S.nextOpts=null; const uid=S.uid;
+  if(!S.code) throw new Error("먼저 방을 만들거나 참가해 줘.");
+  const t0=performance.now();
+  let base=S.room;
+  if(!base){const d=await api(`/api/rooms/${S.code}`);base=normalizeRoom(d.room);}
+  const upd=fn(base,uid); if(!upd)return;
+  if(opts.onOptimistic)opts.onOptimistic();
+  if(opts.apply!==false){S.room={...base,...upd};S.optAt=now();window.x99Render();}
+  try { const d=await put(`/api/rooms/${S.code}`,{uid,changes:upd}); S.room=normalizeRoom(d.room);S.latest=S.room;S.ping=Math.round(performance.now()-t0);showRoomUI(S.room); }
+  catch(e){S.optAt=0;try{const d=await api(`/api/rooms/${S.code}`);S.room=S.latest=normalizeRoom(d.room);window.x99Render();}catch{}throw e;}
 }
-
-window.leaveRoom = async function () {
-  if (!S.code) return;
-  if (!confirm("정말 방에서 나갈까?")) return;
-  const code = S.code, uid = (await authReady).user.uid, ref = doc(db, "rooms", code);
-  try {
-    const r = S.room;
-    if (r && (r.players || []).length + (r.spectators || []).length <= 1) await deleteMessages(code).catch(() => {});
-    await runTransaction(db, async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) return;
-      const room = snap.data(), before = room.players || [];
-      let players = before.filter(p => p.uid !== uid), spectators = (room.spectators || []).filter(p => p.uid !== uid);
-      if (!players.length && spectators.length) { players = [spectators[0]]; spectators = spectators.slice(1); }
-      if (!players.length) { tx.delete(ref); return; }
-      let hostUid = room.hostUid;
-      if (hostUid === uid || !players.some(p => p.uid === hostUid)) hostUid = players[0].uid;
-      const upd = { players, spectators, hostUid, memberUids: [...players, ...spectators].map(p => p.uid), ...touch() };
-      const game = afterLeave(room.game || null, uid, before, players);
-      if (game !== (room.game || null)) {
-        upd.game = game;
-        if (game && game.status === "finished") { upd.status = "finished"; upd.expiresAt = Timestamp.fromMillis(now() + END_TTL); }
-      }
-      tx.update(ref, upd);
-    });
-    resetRoomUI("방에서 나왔어.");
-  } catch (error) {
-    showFirebaseError(error, errTarget());
-  }
-};
-
-window.sendX99Chat = async function () {
-  const input = $("x99ChatInput"), text = (input?.value || "").trim().slice(0, 120);
-  if (!text || !S.code || !S.room) return;
-  if (now() - (S.lastChat || 0) < 400) return;
-  S.lastChat = now();
-  const me = [...(S.room.players || []), ...(S.room.spectators || [])].find(p => p.uid === S.uid);
-  if (!me) return;
-  input.value = "";
-  try { await addDoc(collection(db, "rooms", S.code, "messages"), { uid: S.uid, name: me.name, text, at: now() }); }
-  catch (e) { input.value = text; showFirebaseError(e, errTarget()); }
-};
+window.leaveRoom=async function(){if(!S.code)return;if(!confirm("정말 방에서 나갈까?"))return;const code=S.code;try{await post(`/api/rooms/${code}/leave`,{uid:S.uid});resetRoomUI("방에서 나왔어.");}catch(e){showFirebaseError(e,errTarget());}};
+window.sendX99Chat=async function(){const input=$("x99ChatInput"),text=(input?.value||"").trim().slice(0,120);if(!text||!S.code||!S.room)return;if(now()-(S.lastChat||0)<400)return;S.lastChat=now();const me=[...(S.room.players||[]),...(S.room.spectators||[])].find(p=>p.uid===S.uid);if(!me)return;input.value="";try{await post(`/api/rooms/${S.code}/messages`,{uid:S.uid,name:me.name,text});}catch(e){input.value=text;showFirebaseError(e,errTarget());}};
 
 /* ---------- 게임 데이터 ---------- */
 const players = r => r.players || [];
@@ -2913,7 +2705,7 @@ window.x99Do = async function (name, arg) {
   try { msg(""); await ACTIONS[name](arg); }
   catch (e) {
     console.warn(e);
-    msg(e?.code?.includes?.("permission-denied") ? "권한이 거부됐어. Firestore 보안 규칙을 확인해 줘." : (e?.message || "처리하지 못했어."));
+    msg(e?.code?.includes?.("permission-denied") ? "권한이 거부됐어. 서버 연결 상태를 확인해 줘." : (e?.message || "처리하지 못했어."));
   }
 };
 
@@ -2952,5 +2744,73 @@ setInterval(tick, 150);
   requestAnimationFrame(kkRaf);
 })();
 authReady.then(() => kkLoadDict()).catch(() => {}); // 사전을 미리 받아 둬서 방에 들어가면 바로 쓸 수 있게
+</script>
+
+<script>
+/* ---------- 설정 (이 기기에만 저장) ---------- */
+(function(){
+ const K='x99.settings';
+ let cfg={nick:'',size:1,calm:0};
+ try{Object.assign(cfg,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+ const save=()=>{try{localStorage.setItem(K,JSON.stringify(cfg))}catch(e){}};
+ const $=id=>document.getElementById(id);
+ function apply(){
+  document.querySelector('main').style.zoom=cfg.size===1?'':cfg.size;
+  document.body.classList.toggle('calm',!!cfg.calm);
+  ['hostName','joinName'].forEach(id=>{const el=$(id);if(el&&!el.value)el.value=cfg.nick});
+  document.querySelectorAll('#setSize button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+cfg.size));
+  document.querySelectorAll('#setCalm button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+cfg.calm));
+ }
+ window.getDefaultNick=()=>cfg.nick;
+ window.openSettings=function(){
+  $('setNick').value=cfg.nick;$('codeMsg').textContent='';$('codeMsg').className='msg';
+  $('setCoins').textContent=$('coinPill').textContent;
+  $('setUid').textContent=(window.X99&&window.X99.uid)||'연결 중…';
+  apply();$('setModal').classList.remove('hidden');
+ };
+ window.closeSettings=()=>$('setModal').classList.add('hidden');
+ window.saveNick=function(){
+  cfg.nick=$('setNick').value.trim().slice(0,12);save();
+  ['hostName','joinName'].forEach(id=>{const el=$(id);if(el)el.value=cfg.nick});
+  const m=$('codeMsg');m.textContent=cfg.nick?'닉네임을 저장했어.':'기본 닉네임을 비웠어.';m.className='msg ok';
+ };
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('#setSize button,#setCalm button');if(!b)return;
+  if(b.parentNode.id==='setSize')cfg.size=+b.dataset.v;else cfg.calm=+b.dataset.v;
+  save();apply();
+ });
+ window.copyUid=function(){
+  const t=$('setUid').textContent;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('codeMsg').textContent='ID를 복사했어.';$('codeMsg').className='msg ok'}).catch(()=>{});
+ };
+ window.resetLocalSettings=function(){if(!confirm('이 기기의 설정을 초기화할까? (코인은 그대로야)'))return;cfg={nick:'',size:1,calm:0};save();apply();$('setNick').value=''};
+ const ERR={'code-none':'없는 코드야. 다시 확인해 줘.','code-used':'이미 사용한 코드야.','code-expired':'기간이 지난 코드야.','code-full':'사용 가능 횟수가 모두 끝난 코드야.','not-ready':'서버에 연결하는 중이야. 잠시 뒤 다시 눌러 줘.','bad-format':'코드는 영문·숫자·-·_ 4~24자야.'};
+ let busy=false;
+ window.redeemCode=async function(){
+  if(busy)return;const m=$('codeMsg');
+  const code=$('codeInput').value.trim().toUpperCase().replace(/\s+/g,'');
+  if(!/^[A-Z0-9_-]{4,24}$/.test(code)){m.textContent=ERR['bad-format'];m.className='msg err';return}
+  if(!window.x99Redeem){m.textContent=ERR['not-ready'];m.className='msg err';return}
+  busy=true;m.textContent='확인하는 중…';m.className='msg';
+  try{
+   const r=await window.x99Redeem(code);
+   const parts=[];if(r.coins)parts.push('🪙 '+r.coins+'코인');if(r.gameName)parts.push('「'+r.gameName+'」 잠금 해제');
+   m.textContent='사용 완료! '+(parts.join(' · ')||'적용됐어.');m.className='msg ok';$('codeInput').value='';
+   $('setCoins').textContent=$('coinPill').textContent;
+  }catch(e){
+   const k=String(e&&e.message||e);
+   m.textContent=ERR[k]||(/permission|insufficient/i.test(k)?'지금은 사용할 수 없는 코드야.':'사용에 실패했어. 잠시 뒤 다시 시도해 줘.');m.className='msg err';
+   if(!ERR[k])console.warn(e);
+  }finally{busy=false}
+ };
+ $('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')window.redeemCode()});
+ /* 숨은 입구: 로고를 4초 안에 7번 누르면 서버에서 '개발자 등록 여부'를 확인해. 등록된 계정이 아니면 아무 반응도 없어. */
+ let taps=[];
+ window.x99LogoTap=function(){
+  const t=Date.now();taps=taps.filter(x=>t-x<4000);taps.push(t);
+  if(taps.length>=7){taps=[];if(window.x99DevOpen)window.x99DevOpen()}
+ };
+ apply();
+})();
 </script>
 </body></html>
