@@ -497,9 +497,29 @@ app.post('/api/coins/add',async(req,res)=>{
  }catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}
 });
 app.post('/api/coins/unlock',async(req,res)=>{const {uid,game,cost}=req.body||{};if(!uid||!Number.isInteger(Number(game))||Number(game)<0||!Number.isFinite(Number(cost))||Number(cost)<0)return res.status(400).json({error:'INVALID_REQUEST'});const c=await db.connect();try{await c.query('BEGIN');await c.query(`INSERT INTO users(uid,coins,unlocked_games) VALUES($1,0,'[]'::jsonb) ON CONFLICT(uid) DO NOTHING`,[uid]);const q=await c.query('SELECT coins,unlocked_games FROM users WHERE uid=$1 FOR UPDATE',[uid]);const u=q.rows[0],unlocked=u.unlocked_games||[];if(unlocked.includes(Number(game))){await c.query('COMMIT');return res.json({coins:u.coins,unlocked})}if(Number(u.coins)<Number(cost))throw new Error('not-enough');const next=[...unlocked,Number(game)];const r=await c.query('UPDATE users SET coins=coins-$2,unlocked_games=$3,updated_at=NOW() WHERE uid=$1 RETURNING coins',[uid,Number(cost),JSON.stringify(next)]);await c.query('COMMIT');res.json({coins:r.rows[0].coins,unlocked:next})}catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}});
-const adminToken=uid=>crypto.createHmac('sha256',process.env.ADMIN_SECRET||'').update(String(uid)).digest('hex');
-const isAdmin=(uid,token)=>{if(!process.env.ADMIN_UID||!process.env.ADMIN_SECRET||uid!==process.env.ADMIN_UID||typeof token!=='string')return false;const a=Buffer.from(token),b=Buffer.from(adminToken(uid));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
-app.get('/api/admin/check',(req,res)=>{const uid=String(req.query.uid||'');if(uid&&process.env.ADMIN_UID&&uid===process.env.ADMIN_UID&&process.env.ADMIN_SECRET)return res.json({admin:true,token:adminToken(uid)});res.json({admin:false})});
+const adminToken=uid=>crypto.createHmac('sha256',process.env.ADMIN_SECRET).update(String(uid)).digest('hex');
+const safeEqual=(left,right)=>{const a=Buffer.from(String(left));const b=Buffer.from(String(right));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
+const isAdmin=(uid,token)=>{if(!process.env.ADMIN_UID||!process.env.ADMIN_SECRET||uid!==process.env.ADMIN_UID||typeof token!=='string')return false;return safeEqual(token,adminToken(uid))};
+
+// 관리자 로그인: UID와 Render 환경변수의 비밀키를 모두 확인
+app.post('/api/admin/login',(req,res)=>{
+  const {uid,secret}=req.body||{};
+  if(!process.env.ADMIN_UID||!process.env.ADMIN_SECRET){
+    return res.status(503).json({error:'ADMIN_NOT_CONFIGURED'});
+  }
+  if(typeof uid!=='string'||typeof secret!=='string'||
+     !safeEqual(uid,process.env.ADMIN_UID)||!safeEqual(secret,process.env.ADMIN_SECRET)){
+    return res.status(401).json({error:'INVALID_ADMIN_CREDENTIALS'});
+  }
+  return res.json({uid:process.env.ADMIN_UID,token:adminToken(process.env.ADMIN_UID)});
+});
+
+// 토큰 확인은 로그인 이후에만 가능하며, 토큰을 새로 발급하지 않음
+app.get('/api/admin/check',(req,res)=>{
+  const uid=String(req.query.uid||'');
+  const token=String(req.query.token||'');
+  return res.json({admin:isAdmin(uid,token)});
+});
 app.get('/api/admin/codes',async(req,res)=>{const {uid,token}=req.query;if(!isAdmin(String(uid||''),String(token||'')))return res.status(403).json({error:'ADMIN_ONLY'});try{const q=await db.query('SELECT code,coins,unlock_game,max_uses,uses,EXTRACT(EPOCH FROM expires_at)*1000 AS expires_at,note FROM product_codes ORDER BY created_at DESC LIMIT 200');res.json({codes:q.rows.map(x=>({code:x.code,coins:x.coins,unlockGame:x.unlock_game,maxUses:x.max_uses,uses:x.uses,expiresAt:Number(x.expires_at),note:x.note}))})}catch(e){console.error(e);res.status(500).json({error:'CODE_LIST_FAILED'})}});
 app.post('/api/admin/codes',async(req,res)=>{const {uid,token,code,coins=0,unlockGame=-1,maxUses=1,expiresAt,note=''}=req.body||{};if(!isAdmin(String(uid||''),String(token||'')))return res.status(403).json({error:'ADMIN_ONLY'});if(!/^[A-Z0-9_-]{4,24}$/.test(String(code||''))||(!Number(coins)&&Number(unlockGame)<0))return res.status(400).json({error:'INVALID_CODE'});try{await db.query(`INSERT INTO product_codes(code,coins,unlock_game,max_uses,expires_at,note) VALUES($1,$2,$3,$4,TO_TIMESTAMP($5/1000.0),$6)`,[code,Math.max(0,Math.floor(coins)),Math.floor(unlockGame),Math.max(1,Math.floor(maxUses)),Number(expiresAt)||Date.UTC(2100,0,1),String(note).slice(0,40)]);res.json({ok:true})}catch(e){res.status(400).json({error:e.code==='23505'?'CODE_EXISTS':e.message})}});
 app.delete('/api/admin/codes/:code',async(req,res)=>{const {uid,token}=req.query;if(!isAdmin(String(uid||''),String(token||'')))return res.status(403).json({error:'ADMIN_ONLY'});try{await db.query('DELETE FROM product_codes WHERE code=$1',[req.params.code]);res.json({ok:true})}catch(e){res.status(500).json({error:'CODE_DELETE_FAILED'})}});
