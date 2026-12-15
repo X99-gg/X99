@@ -1291,10 +1291,27 @@ let uid = localStorage.getItem(uidKey);
 if (!uid) { uid = crypto.randomUUID ? crypto.randomUUID() : "u" + Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem(uidKey, uid); }
 const authReady = Promise.resolve({ user: { uid } });
 const api = async (path, options={}) => {
-  const res = await fetch(SERVER_URL + path, { ...options, headers: { "Content-Type":"application/json", ...(options.headers||{}) } });
-  let data={}; try { data=await res.json(); } catch {}
-  if (!res.ok) { const e=new Error(data.error || `HTTP_${res.status}`); e.status=res.status; throw e; }
-  return data;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(SERVER_URL + path, {
+      ...options,
+      signal: controller.signal,
+      headers: { "Content-Type":"application/json", ...(options.headers||{}) }
+    });
+    let data={}; try { data=await res.json(); } catch {}
+    if (!res.ok) {
+      const e=new Error(data.error || `HTTP_${res.status}`);
+      e.status=res.status;
+      throw e;
+    }
+    return data;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("SERVER_TIMEOUT: 12초 동안 서버 응답이 없어.");
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 };
 const post = (path, body={}) => api(path,{method:"POST",body:JSON.stringify(body)});
 const put = (path, body={}) => api(path,{method:"PATCH",body:JSON.stringify(body)});
