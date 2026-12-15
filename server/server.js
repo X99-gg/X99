@@ -28,7 +28,10 @@ const io = new Server(server, {
 
 const db = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }
+  ssl: { rejectUnauthorized: false },
+  connectionTimeoutMillis: 8000,
+  query_timeout: 10000,
+  statement_timeout: 10000
 });
 
 const now = () => Date.now();
@@ -94,39 +97,38 @@ app.get("/health", async (req, res) => {
 // 방 생성
 app.post("/api/rooms", async (req, res) => {
   const { uid, name } = req.body || {};
-
-  if (!uid || !name) {
+  if (typeof uid !== "string" || !uid || typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ error: "INVALID_USER" });
   }
 
-  const client = await db.connect();
+  let client = null;
+  let inTransaction = false;
 
   try {
+    console.log("[ROOM_CREATE] request received");
+    client = await db.connect();
+    console.log("[ROOM_CREATE] database connection acquired");
+
     await client.query("BEGIN");
+    inTransaction = true;
 
     let code = null;
-
     for (let i = 0; i < 12; i++) {
-      const candidate = String(
-        Math.floor(100000 + Math.random() * 900000)
-      );
-
+      const candidate = String(Math.floor(100000 + Math.random() * 900000));
       const exists = await client.query(
         "SELECT 1 FROM rooms WHERE code = $1",
         [candidate]
       );
-
       if (!exists.rowCount) {
         code = candidate;
         break;
       }
     }
-
     if (!code) throw new Error("ROOM_CODE_RETRY");
 
     const players = [{
-      uid,
-      name: String(name).slice(0, 12),
+      uid: uid.slice(0, 100),
+      name: name.trim().slice(0, 12),
       joinedAt: now()
     }];
 
@@ -135,11 +137,11 @@ app.post("/api/rooms", async (req, res) => {
        (code, host_uid, players, spectators, status,
         selected_game, game_state, max_players,
         created_at, last_active_at, expires_at)
-       VALUES ($1, $2, $3, '[]', 'waiting',
-               NULL, 'null', $4, NOW(), NOW(), $5)`,
+       VALUES ($1, $2, $3::jsonb, '[]'::jsonb, 'waiting',
+               NULL, 'null'::jsonb, $4, NOW(), NOW(), $5)`,
       [
         code,
-        uid,
+        uid.slice(0, 100),
         JSON.stringify(players),
         MAX_PLAYERS,
         new Date(now() + IDLE_TTL)
@@ -147,15 +149,25 @@ app.post("/api/rooms", async (req, res) => {
     );
 
     await client.query("COMMIT");
+    inTransaction = false;
 
     const room = await getRoom(code);
-    res.json({ code, room });
+    console.log("[ROOM_CREATE] success:", code);
+    return res.json({ code, room });
   } catch (error) {
-    await client.query("ROLLBACK");
-    console.error(error);
-    res.status(500).json({ error: error.message });
+    if (client && inTransaction) {
+      try { await client.query("ROLLBACK"); } catch (rollbackError) {
+        console.error("[ROOM_CREATE] rollback failed:", rollbackError);
+      }
+    }
+    console.error("[ROOM_CREATE] failed:", error);
+    if (!res.headersSent) {
+      return res.status(500).json({
+        error: error.code || error.message || "ROOM_CREATE_FAILED"
+      });
+    }
   } finally {
-    client.release();
+    if (client) client.release();
   }
 });
 
