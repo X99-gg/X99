@@ -17,6 +17,10 @@ const IDLE_TTL = 3 * 60 * 60 * 1000;
 const END_TTL = 2 * 60 * 60 * 1000;
 const MAX_CHAT_MESSAGES = 40;
 
+// 기존 Neon 데이터는 유지하고 방 제목/공개 설정 컬럼만 추가
+await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS room_title TEXT NOT NULL DEFAULT '새로운 방'");
+await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'");
+
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json({ limit: "1mb" }));
 
@@ -45,6 +49,8 @@ function roomShape(row) {
 
   return {
     hostUid: row.host_uid,
+    title: row.room_title || "새로운 방",
+    visibility: row.visibility || "public",
     players,
     spectators,
     memberUids: [...players, ...spectators].map(p => p.uid),
@@ -69,9 +75,34 @@ async function getRoom(code, client = db) {
   return roomShape(result.rows[0]);
 }
 
+async function publishLobby() {
+  const result = await db.query(
+    `SELECT code, room_title, visibility, host_uid, players, spectators,
+            status, selected_game, max_players, created_at
+     FROM rooms
+     WHERE visibility = 'public' AND status IN ('waiting', 'playing')
+     ORDER BY created_at DESC
+     LIMIT 100`
+  );
+  const rooms = result.rows.map(row => ({
+    code: row.code,
+    title: row.room_title || "새로운 방",
+    hostName: (row.players || []).find(p => p.uid === row.host_uid)?.name || "방장",
+    game: row.selected_game === null ? null : Number(row.selected_game),
+    status: row.status,
+    players: (row.players || []).length,
+    spectators: (row.spectators || []).length,
+    maxPlayers: row.max_players,
+    createdAt: row.created_at
+  }));
+  io.to("lobby").emit("rooms:list:update", rooms);
+  return rooms;
+}
+
 async function publishRoom(code) {
   const room = await getRoom(code);
   if (room) io.to(`room:${code}`).emit("room:update", room);
+  await publishLobby();
   return room;
 }
 
@@ -97,8 +128,8 @@ app.get("/health", async (req, res) => {
 
 // 방 생성
 app.post("/api/rooms", async (req, res) => {
-  const { uid, name } = req.body || {};
-  if (typeof uid !== "string" || !uid || typeof name !== "string" || !name.trim()) {
+  const { uid, name, title = "새로운 방", visibility = "public" } = req.body || {};
+  if (typeof uid !== "string" || !uid || typeof name !== "string" || !name.trim() || !["public", "private"].includes(visibility)) {
     return res.status(400).json({ error: "INVALID_USER" });
   }
 
@@ -137,15 +168,17 @@ app.post("/api/rooms", async (req, res) => {
       `INSERT INTO rooms
        (code, host_uid, players, spectators, status,
         selected_game, game_state, max_players,
-        created_at, last_active_at, expires_at)
+        created_at, last_active_at, expires_at, room_title, visibility)
        VALUES ($1, $2, $3::jsonb, '[]'::jsonb, 'waiting',
-               NULL, 'null'::jsonb, $4, NOW(), NOW(), $5)`,
+               NULL, 'null'::jsonb, $4, NOW(), NOW(), $5, $6, $7)`,
       [
         code,
         uid.slice(0, 100),
         JSON.stringify(players),
         MAX_PLAYERS,
-        new Date(now() + IDLE_TTL)
+        new Date(now() + IDLE_TTL),
+        String(title).trim().slice(0, 40) || "새로운 방",
+        visibility
       ]
     );
 
@@ -153,6 +186,7 @@ app.post("/api/rooms", async (req, res) => {
     inTransaction = false;
 
     const room = await getRoom(code);
+    await publishLobby();
     console.log("[ROOM_CREATE] success:", code);
     return res.json({ code, room });
   } catch (error) {
@@ -240,6 +274,12 @@ app.post("/api/rooms/:code/join", async (req, res) => {
   } finally {
     client.release();
   }
+});
+
+// 공개 게임방 목록: 비공개방 정보는 목록 응답에 포함하지 않음
+app.get("/api/rooms", async (req, res) => {
+  try { res.json({ rooms: await publishLobby() }); }
+  catch (error) { console.error(error); res.status(500).json({ error: "ROOM_LIST_FAILED" }); }
 });
 
 // 방 조회 (프런트엔드 트랜잭션 어댑터용)
@@ -488,6 +528,14 @@ app.get("/api/rooms/:code/messages", async (req, res) => {
 
 // 실시간 연결
 io.on("connection", socket => {
+  socket.on("lobby:watch", async () => {
+    socket.join("lobby");
+    try { socket.emit("rooms:list:update", await publishLobby()); }
+    catch (error) { socket.emit("rooms:list:error", { error: "ROOM_LIST_FAILED" }); }
+  });
+
+  socket.on("lobby:unwatch", () => socket.leave("lobby"));
+
   socket.on("room:watch", async ({ code, uid } = {}) => {
     try {
       const room = await getRoom(code);
