@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS rooms (
   selected_game TEXT,
   game_state JSONB NOT NULL DEFAULT '{}'::jsonb,
   max_players INTEGER NOT NULL DEFAULT 10,
+  room_title TEXT NOT NULL DEFAULT '새로운 방',
+  visibility TEXT NOT NULL DEFAULT 'public',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   expires_at TIMESTAMPTZ
