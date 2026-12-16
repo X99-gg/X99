@@ -1400,25 +1400,99 @@ window.x99CloudAdd = async function(n){ if(n!==1) throw new Error("bad-amount");
 window.x99CloudUnlock = async function(i,cost){ const d=await post("/api/coins/unlock",{uid:S.uid,game:Number(i),cost:Number(cost)}); window.x99SetCoinState(d.coins,d.unlocked); return d; };
 window.x99Redeem = async function(code){ const d=await post("/api/codes/redeem",{uid:S.uid,code}); window.x99SetCoinState(d.state.coins,d.state.unlocked); return {coins:d.coins,gameName:d.game>=0?gname(d.game):""}; };
 let devToken = "";
-window.x99DevOpen = async function(){ try { const d=await api(`/api/admin/check?uid=${encodeURIComponent(S.uid)}`); if(!d.admin)return; devToken=d.token||""; devShow(); } catch(e){} };
+window.x99DevOpen = async function(){
+ try {
+  if(!devToken) {
+   const secret=prompt("관리자 비밀번호를 입력해 줘.");
+   if(!secret)return;
+   const d=await post("/api/admin/login",{uid:S.uid,secret});
+   devToken=d.token||"";
+  }
+  if(!devToken)throw new Error("관리자 인증에 실패했어.");
+  devShow();
+ } catch(e) { alert("관리자 로그인 실패: "+e.message); }
+};
 const ALPHA="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function genCode(){const b=crypto.getRandomValues(new Uint8Array(12));const t=[...b].map(x=>ALPHA[x%ALPHA.length]).join("");return t.slice(0,4)+"-"+t.slice(4,8)+"-"+t.slice(8,12);}
 function devShow(){
  let m=$("devModal"); if(!m){m=document.createElement("div");m.id="devModal";m.className="modal";m.addEventListener("click",e=>{if(e.target===m)m.classList.add("hidden")});document.body.appendChild(m);
  const names=Array.from({length:49},(_,i)=>gname(i));const opts='<option value="-1">잠금 해제 없음</option>'+names.map((n,i)=>i===0?"":`<option value="${i}">${String(i+1).padStart(2,"0")}. ${esc(n)}</option>`).join("");
- m.innerHTML=`<div class="box" style="max-width:640px"><div class="row" style="justify-content:space-between"><h2>🛠 개발자 모드</h2><button class="ghost" id="devClose">닫기</button></div><h4>코드 만들기</h4><div class="grid2"><div><label>코드 (비우면 자동 생성)</label><input id="dvCode" maxlength="24" placeholder="예: WELCOME-2026"></div><div><label>코인</label><input id="dvCoins" type="number" min="0" max="100000" value="10"></div><div><label>게임 잠금 해제</label><select id="dvGame">${opts}</select></div><div><label>사용 가능 횟수</label><input id="dvMax" type="number" min="1" max="100000" value="1"></div><div><label>유효 기간(일, 0=무기한)</label><input id="dvDays" type="number" min="0" max="3650" value="30"></div><div><label>메모</label><input id="dvNote" maxlength="40"></div></div><div class="row" style="margin-top:12px"><button class="primary" id="dvMake">코드 만들기</button><button class="ghost" id="dvRefresh">목록 새로고침</button></div><p class="msg" id="dvMsg"></p><h4>내 코인 지급 (테스트용)</h4><div class="row"><input id="dvGrant" type="number" value="100" min="0"><button class="ghost" id="dvGrantBtn">내 계정에 코인 추가</button></div><h4>코드 목록</h4><div id="dvList" style="overflow:auto"></div></div>`;
+ m.innerHTML=`<div class="box" style="max-width:640px"><div class="row" style="justify-content:space-between"><h2>🛠 개발자 모드</h2><button class="ghost" id="devClose">닫기</button></div><h4>코드 만들기</h4><div class="grid2"><div><label>코드 (비우면 자동 생성)</label><input id="dvCode" maxlength="24" placeholder="예: WELCOME-2026"></div><div><label>코인</label><input id="dvCoins" type="number" min="0" max="100000" value="10"></div><div><label>게임 잠금 해제</label><select id="dvGame">${opts}</select></div><div><label>사용 가능 횟수</label><input id="dvMax" type="number" min="1" max="100000" value="1"></div><div><label>유효 기간(일, 0=무기한)</label><input id="dvDays" type="number" min="0" max="3650" value="30"></div><div><label>메모</label><input id="dvNote" maxlength="40"></div></div><div class="row" style="margin-top:12px"><button class="primary" id="dvMake">코드 만들기</button><button class="ghost" id="dvRefresh">목록 새로고침</button></div><p class="msg" id="dvMsg"></p><h4>내 코인 지급 (테스트용)</h4><div class="row"><input id="dvGrant" type="number" value="100" min="0"><button class="ghost" id="dvGrantBtn">내 계정에 코인 추가</button></div><h4>코드 목록</h4><div id="dvList" style="overflow:auto"></div><h4>이용자 단어 제안 관리</h4><div class="row"><button class="ghost" id="dvWordRefresh">대기 목록 새로고침</button></div><div id="dvWordList" style="overflow:auto"></div></div>`;
  const msg=(t,c="")=>{$("dvMsg").textContent=t;$("dvMsg").className="msg "+c;};
  $("devClose").onclick=()=>m.classList.add("hidden");
  $("dvMake").onclick=async()=>{try{let code=$("dvCode").value.trim().toUpperCase().replace(/\s+/g,"")||genCode();if(!/^[A-Z0-9_-]{4,24}$/.test(code))return msg("코드는 영문·숫자·-·_ 4~24자야.","err");const coins=Math.max(0,Math.floor(+$("dvCoins").value||0)),game=+$("dvGame").value,maxUses=Math.max(1,Math.floor(+$("dvMax").value||1)),days=Math.max(0,Math.floor(+$("dvDays").value||0));if(!coins&&game<0)return msg("코인이나 잠금 해제 중 하나는 있어야 해.","err");await post("/api/admin/codes",{uid:S.uid,token:devToken,code,coins,unlockGame:game,maxUses,expiresAt:days?Date.now()+days*864e5:Date.UTC(2100,0,1),note:$("dvNote").value.trim().slice(0,40)});$("dvCode").value="";msg("만들었어: "+code,"ok");try{navigator.clipboard.writeText(code)}catch{}devList();}catch(e){msg("실패: "+e.message,"err")}};
  $("dvRefresh").onclick=devList;
  $("dvGrantBtn").onclick=async()=>{try{const d=await post("/api/admin/grant",{uid:S.uid,token:devToken,targetUid:S.uid,amount:Math.max(0,Math.floor(+$("dvGrant").value||0))});window.x99SetCoinState(d.coins,d.unlocked);msg(`코인 지급 완료 (현재 ${d.coins})`,"ok")}catch(e){msg("실패: "+e.message,"err")}};
  $("dvList").addEventListener("click",async e=>{const b=e.target.closest("[data-del]");if(!b||!confirm(b.dataset.del+" 코드를 삭제할까?"))return;try{await api(`/api/admin/codes/${encodeURIComponent(b.dataset.del)}?uid=${encodeURIComponent(S.uid)}&token=${encodeURIComponent(devToken)}`,{method:"DELETE"});devList()}catch(er){msg("삭제 실패: "+er.message,"err")}});
+ $("dvWordRefresh").onclick=devWordList;
+ $("dvWordList").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-word-action]"); if(!b)return;
+  const action=b.dataset.wordAction, id=Number(b.dataset.wordId);
+  if(!confirm("이 단어를 "+(action==="approve"?"승인":"거절")+"할까?"))return;
+  try {
+   await post(`/api/admin/words/${id}/review`,{uid:S.uid,token:devToken,action});
+   await devWordList();
+   if(action==="approve"&&window.x99ReloadKkutuDict)await window.x99ReloadKkutuDict();
+  } catch(er) { alert("처리 실패: "+er.message); }
+ });
  }
- m.classList.remove("hidden");devList();
+ m.classList.remove("hidden");devList();devWordList();
+}
+async function devWordList(){
+ const box=$("dvWordList"); if(!box)return;
+ try {
+  const d=await api(`/api/admin/words?uid=${encodeURIComponent(S.uid)}&token=${encodeURIComponent(devToken)}`);
+  const words=d.words||[];
+  box.innerHTML=words.length?words.map(w=>`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0"><b>${esc(w.word)}</b> <small>${esc(w.category)}</small><p style="margin:5px 0">${esc(w.note||"설명 없음")}</p><small>${new Date(w.created_at).toLocaleString("ko-KR")}</small><div class="row" style="margin-top:8px"><button class="primary" data-word-action="approve" data-word-id="${w.id}">승인</button><button class="ghost" data-word-action="reject" data-word-id="${w.id}">거절</button></div></div>`).join(""):'<p class="notice">검토할 단어가 없어.</p>';
+ } catch(e) { box.textContent="목록을 불러오지 못했어: "+e.message; }
 }
 async function devList(){const box=$("dvList");if(!box)return;try{const d=await api(`/api/admin/codes?uid=${encodeURIComponent(S.uid)}&token=${encodeURIComponent(devToken)}`);const names=Array.from({length:49},(_,i)=>gname(i));box.innerHTML=d.codes.length?`<table><tr><th>코드</th><th>보상</th><th>사용</th><th>만료</th><th></th></tr>`+d.codes.map(r=>{const exp=stamp(r.expiresAt),forever=exp>=Date.UTC(2099,0,1);return `<tr><td><b>${esc(r.code)}</b><br><small>${esc(r.note||"")}</small></td><td>${r.coins?"🪙"+r.coins:""} ${r.unlockGame>=0?esc(names[r.unlockGame]||""):""}</td><td>${r.uses}/${r.maxUses}</td><td>${forever?"무기한":new Date(exp).toLocaleDateString("ko-KR")}</td><td><button class="ghost" data-del="${esc(r.code)}">삭제</button></td></tr>`}).join("")+"</table>":'<p class="notice">아직 만든 코드가 없어.</p>';}catch(e){box.textContent="목록을 불러오지 못했어: "+e.message}}
 
 S.uid=uid;
+
+// 이용자 단어 제안 창
+(function initWordSuggestion(){
+ const open=document.createElement("button");
+ open.id="x99WordSuggestOpen"; open.className="ghost";
+ open.textContent="단어 제안";
+ open.style.cssText="position:fixed;right:14px;bottom:14px;z-index:35;box-shadow:0 4px 18px #0002";
+ document.body.appendChild(open);
+ const modal=document.createElement("div");
+ modal.id="x99WordSuggestModal"; modal.className="modal hidden";
+ modal.innerHTML=`<div class="box" style="max-width:520px;width:100%">
+  <div class="row" style="justify-content:space-between"><h2>단어 제안하기</h2><button class="ghost" id="x99WordClose">닫기</button></div>
+  <p class="notice">제안한 단어는 관리자 승인 후 게임 사전에 추가돼.</p>
+  <label for="x99WordValue">단어</label><input id="x99WordValue" maxlength="30" placeholder="띄어쓰기 없이 입력해 줘">
+  <label for="x99WordCategory">분류</label><select id="x99WordCategory" style="width:100%">
+   <option value="general">일반 단어</option><option value="book">책·라이트노벨·소설</option>
+   <option value="anime">만화·애니</option><option value="character">캐릭터</option>
+   <option value="game">게임</option><option value="other">기타 고유명사</option>
+  </select>
+  <label for="x99WordNote">설명 또는 출처 (선택)</label><input id="x99WordNote" maxlength="160" placeholder="작품명, 출처 등을 적어 줘">
+  <p class="msg" id="x99WordMsg"></p>
+  <div class="row" style="justify-content:flex-end"><button class="primary" id="x99WordSend">제안 보내기</button></div>
+ </div>`;
+ document.body.appendChild(modal);
+ const msg=(t,c="")=>{const el=$("x99WordMsg");el.textContent=t;el.className="msg "+c;};
+ open.onclick=()=>{modal.classList.remove("hidden");$("x99WordValue").focus();};
+ $("x99WordClose").onclick=()=>modal.classList.add("hidden");
+ modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.add("hidden");});
+ $("x99WordSend").onclick=async()=>{
+  const word=$("x99WordValue").value.trim().replace(/\s+/gu,"");
+  const category=$("x99WordCategory").value;
+  const note=$("x99WordNote").value.trim();
+  if(!word)return msg("단어를 입력해 줘.","err");
+  $("x99WordSend").disabled=true;
+  try {
+   await post("/api/words/suggest",{uid:S.uid,word,category,note});
+   msg("제안 완료! 관리자 승인 후 게임에서 사용할 수 있어.","ok");
+   $("x99WordValue").value=""; $("x99WordNote").value="";
+  } catch(e) {
+   const errors={WORD_ALREADY_SUGGESTED:"이미 제안됐거나 사전에 등록된 단어야.",WORD_SUGGESTION_LIMIT:"하루 제안 가능 횟수(20개)를 넘었어.",INVALID_WORD_SUGGESTION:"단어 형식이나 분류를 확인해 줘."};
+   msg(errors[e.message]||"제안에 실패했어: "+e.message,"err");
+  } finally { $("x99WordSend").disabled=false; }
+ };
+})();
 const socketReady = new Promise((resolve,reject)=>{socket=io(SERVER_URL,{transports:["websocket","polling"],timeout:15000});socket.once("connect",resolve);socket.once("connect_error",reject)});
 socket?.on("room:update",room=>{if(!S.code)return;room=normalizeRoom(room);S.latest=room;if(!(room.memberUids||[]).includes(S.uid)){resetRoomUI("방에서 나왔어.");return;}if(S.optAt&&(room.lastActiveAt||0)<S.optAt&&now()-S.optAt<5000)return;S.optAt=0;S.room=room;showRoomUI(room);if(Number.isInteger(room.selectedGame)){const key=`${S.code}:${room.selectedGameAt||room.selectedGame}`;if(S.syncKey!==key){S.syncKey=key;window.showMulti();window.renderX99MultiGame(room.selectedGame)}}window.x99Render();});
 socket?.on("chat:new",m=>{chatMessages.push(m);chatMessages=chatMessages.slice(-40);renderChat();});
@@ -2175,18 +2249,43 @@ function kkLoadDict() {
   if (KK.map) return Promise.resolve();
   if (KK.loading) return KK.loading;
   KK.error = "";
-  KK.loading = fetch("kkutu-words.txt", { cache: "force-cache" })
-    .then(r => { if (!r.ok) throw new Error("단어 파일(kkutu-words.txt)을 찾을 수 없어. index.html과 같은 폴더에 올렸는지 확인해 줘."); return r.text(); })
-    .then(t => {
-      const m = new Map();
-      for (const line of t.split("\n")) { if (!line) continue; const k = line.indexOf("|"); if (k < 0) m.set(line, 0); else m.set(line.slice(0, k), Number(line.slice(k + 1)) || 0); }
-      KK.map = m; KK.words = [...m.keys()];
-      setTimeout(() => { try { kkIndex({ injeong: true }); } catch (e) {} }, 50);
-    })
+  KK.loading = Promise.resolve().then(async () => {
+    const m = new Map();
+    try {
+      const r = await fetch("kkutu-words.txt", { cache: "force-cache" });
+      if (r.ok) {
+        const t = await r.text();
+        for (const line of t.split("\n")) {
+          if (!line) continue;
+          const k = line.indexOf("|");
+          if (k < 0) m.set(line.trim(), 0);
+          else m.set(line.slice(0, k).trim(), Number(line.slice(k + 1)) || 0);
+        }
+      }
+    } catch (e) { /* 기본 단어와 승인 단어로 계속 진행 */ }
+    for (const w of KK_POOL) if (w && !m.has(w)) m.set(w, 0);
+    try {
+      const r = await fetch("https://x99-avn4.onrender.com/api/words/approved");
+      if (r.ok) {
+        const d = await r.json();
+        for (const item of (d.words || [])) {
+          const w = String(item.word || "").trim();
+          if (w && !m.has(w)) m.set(w, Number(item.flags) || 0);
+        }
+      }
+    } catch (e) { /* 서버 연결 실패 시 기본 사전 사용 */ }
+    KK.map = m;
+    KK.words = [...m.keys()];
+    setTimeout(() => { try { kkIndex({ injeong: true }); } catch (e) {} }, 50);
+  })
     .catch(e => { KK.error = e.message || "단어 사전을 불러오지 못했어."; KK.loading = null; })
     .finally(() => { if (window.x99Render) window.x99Render(); });
   return KK.loading;
 }
+window.x99ReloadKkutuDict = async function() {
+  KK.map = null; KK.words = null; KK.loading = null; KK.idx = {};
+  await kkLoadDict();
+};
 // flags: 1=외래어, 2=어인정, 4=명사 아님(깐깐 제외)
 const kkPass = (f, o) => !((f & 2) && !o.injeong) && !((f & 1) && o.woori) && !((f & 4) && o.strict);
 const kkKey = o => `${+!!o.woori}${+!!o.injeong}${+!!o.strict}`;
