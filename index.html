@@ -83,34 +83,34 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 <section id="home">
  <div class="hero">
   <h1>X99</h1>
-  <p>가볍게 즐기는 미니게임 모음.<br>혼자 기록에 도전하거나 친구들과 방을 만들어 플레이해 봐.</p>
+  <p>심심할 때 가볍게 한 판!<br>혼자 기록을 세우거나 친구들과 방을 만들어 놀아 보자.</p>
   <div class="hero-actions">
    <button class="primary" onclick="showSolo()">혼자 하기</button>
    <button class="cyan" onclick="showMulti()">친구와 함께하기</button>
   </div>
  </div>
  <div class="stats"><span class="pill">총 99개 게임</span><span class="pill">혼자 하기 50개</span><span class="pill">친구와 함께하기 49개</span></div>
- <div class="section-head"><div><h2>오늘의 추천</h2><p>바로 플레이할 수 있는 게임</p></div></div>
+ <div class="section-head"><div><h2>오늘의 추천</h2><p>지금 바로 할 수 있는 게임</p></div></div>
  <div class="grid" id="featured"></div>
 </section>
 <section id="solo" class="hidden">
- <div class="section-head"><div><h2>혼자 하기</h2><p>혼자서 즐기는 게임 50개</p></div></div>
+ <div class="section-head"><div><h2>혼자 하기</h2><p>혼자서 편하게 즐겨 봐.</p></div></div>
  <div class="grid" id="soloGrid"></div>
  <div id="soloGame" class="panel hidden"></div>
 </section>
 <section id="multi" class="hidden">
- <div class="section-head"><div><h2>게임방</h2><p>원하는 방에 들어가 친구들과 함께 플레이해 봐.</p></div></div>
+ <div class="section-head"><div><h2>게임방</h2><p>친구들과 같이 할 방을 찾아보거나 새로 만들어 봐.</p></div></div>
  <div id="roomEntry" class="lobby-shell">
-  <div class="lobby-top"><div><h3>공개 게임방 목록</h3><p>누구나 입장할 수 있는 게임방이 표시돼.</p></div><button class="ghost" onclick="x99RefreshRoomList()">새로고침</button></div>
+  <div class="lobby-top"><div><h3>공개 게임방 목록</h3><p>지금 들어갈 수 있는 공개방이 여기에 모여 있어.</p></div><button class="ghost" onclick="x99RefreshRoomList()">새로고침</button></div>
   <div class="lobby-create">
-   <div><label>방 제목</label><input id="roomTitle" maxlength="40" placeholder="예: 즐겁게 끝말잇기 해요"></div>
+   <div><label>방 제목</label><input id="roomTitle" maxlength="40" placeholder="예: 끝말잇기 한 판!"></div>
    <div><label>닉네임</label><input id="hostName" maxlength="12" placeholder="내 닉네임"></div>
    <div><label>공개 설정</label><select id="roomVisibility"><option value="public">공개방</option><option value="private">비공개방</option></select></div>
    <div><button id="createRoomButton" onclick="createRoom()">방 만들기</button></div>
   </div>
   <div class="lobby-tools"><input id="roomSearch" placeholder="방 제목 또는 게임 검색" oninput="x99FilterRoomList()"><select id="roomFilter" onchange="x99FilterRoomList()"><option value="all">모든 게임방</option><option value="waiting">대기 중</option><option value="playing">게임 중</option></select></div>
-  <div class="lobby-table-wrap"><table class="lobby-table"><thead><tr><th style="width:55%">방 제목</th><th>게임</th><th>인원</th><th>상태</th><th></th></tr></thead><tbody id="publicRoomRows"><tr><td colspan="5" class="lobby-empty">게임방 목록을 불러오는 중...</td></tr></tbody></table></div>
-  <div class="lobby-foot" id="roomStatus" aria-live="polite">서버 연결 상태를 확인하고 있어...</div>
+  <div class="lobby-table-wrap"><table class="lobby-table"><thead><tr><th style="width:55%">방 제목</th><th>게임</th><th>인원</th><th>상태</th><th></th></tr></thead><tbody id="publicRoomRows"><tr><td colspan="5" class="lobby-empty">방 목록을 가져오는 중...</td></tr></tbody></table></div>
+  <div class="lobby-foot" id="roomStatus" aria-live="polite">서버에 연결하는 중...</div>
   <div class="lobby-code-row">
    <div><label>닉네임</label><input id="joinName" maxlength="12" placeholder="내 닉네임"></div>
    <div><label>비공개방 코드</label><input id="joinCode" maxlength="6" inputmode="numeric" placeholder="6자리 숫자"></div>
@@ -130,13 +130,13 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
     <div class="room-side-card"><div class="room-side-heading">참가자 <span id="roomPlayerCount"></span></div><div class="room-roster" id="roomRoster"></div></div>
    </aside>
    <section class="room-center">
-    <div class="room-center-heading"><div><b>게임 공간</b><small>방장이 게임을 선택하면 모두 함께 시작할 수 있어.</small></div><button class="room-light-btn" onclick="x99ChooseGame()">게임 선택</button></div>
+    <div class="room-center-heading"><div><b>게임 공간</b><small>방장이 게임을 고르면 다 같이 시작해!</small></div><button class="room-light-btn" onclick="x99ChooseGame()">게임 선택</button></div>
     <div id="roomGamePicker"><h3 class="room-subheading">게임 선택</h3><div class="grid" id="multiGrid"></div></div>
     <div id="multiGame" class="panel hidden"></div>
    </section>
    <aside class="room-chat">
     <div class="room-chat-heading">실시간 채팅</div>
-    <div class="chat-log" id="x99ChatLog"><span class="notice">첫 메시지를 남겨 봐!</span></div>
+    <div class="chat-log" id="x99ChatLog"><span class="notice">채팅을 시작해 봐.</span></div>
     <div class="room-chat-compose"><input id="x99ChatInput" maxlength="120" placeholder="메시지 입력" onkeydown="if(event.key==='Enter')sendX99Chat()"><button onclick="sendX99Chat()">전송</button></div>
    </aside>
   </div>
@@ -148,7 +148,7 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
  <div class="box">
   <div class="row" style="justify-content:space-between"><h2>⚙️ 설정</h2><button class="ghost" onclick="closeSettings()">닫기</button></div>
   <h4>기본 닉네임</h4>
-  <div class="row"><input id="setNick" maxlength="12" placeholder="방 만들기·참가 때 자동으로 채워져"><button class="primary" onclick="saveNick()">저장</button></div>
+  <div class="row"><input id="setNick" maxlength="12" placeholder="방을 만들거나 들어갈 때 사용할 닉네임"><button class="primary" onclick="saveNick()">저장</button></div>
   <h4>글자·화면 크기</h4>
   <div class="seg" id="setSize"><button data-v="0.92">작게</button><button data-v="1">보통</button><button data-v="1.12">크게</button></div>
   <h4>움직임</h4>
