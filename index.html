@@ -119,20 +119,28 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
   </div>
   <div id="joinResult" class="lobby-foot"></div>
  </div>
- <div id="roomPanel" class="panel hidden">
-  <div class="room-bar">
-   <div><div class="notice">내 방 코드</div><div class="code" id="roomCode"></div></div>
-   <div class="room-actions"><button class="ghost" onclick="copyCode()">코드 복사</button><button class="ghost" onclick="leaveRoom()">방 나가기</button></div>
+ <div id="roomPanel" class="room-screen hidden">
+  <div class="room-topbar">
+   <div class="room-brand"><b>X99</b><span>GAME ROOM</span><strong id="roomTitleDisplay">게임방</strong></div>
+   <div class="room-top-actions"><span>방 코드 <b id="roomCode" class="room-code"></b></span><button class="room-light-btn" onclick="copyCode()">코드 복사</button><button class="room-exit-btn" onclick="leaveRoom()">나가기</button></div>
   </div>
-  <p class="notice" id="roomInfo" aria-live="polite"></p>
-  <div class="room-roster" id="roomRoster"></div>
-  <h4 style="margin:14px 0 6px">채팅</h4>
-  <div class="chat-log" id="x99ChatLog"><span class="notice">첫 메시지를 남겨 봐!</span></div>
-  <div class="row"><input id="x99ChatInput" maxlength="120" placeholder="메시지 입력"><button class="cyan" onclick="sendX99Chat()">보내기</button></div>
+  <div class="room-layout">
+   <aside class="room-sidebar">
+    <div class="room-side-card"><div class="room-side-heading">방 정보</div><p id="roomInfo" class="room-info" aria-live="polite">방 정보를 불러오는 중...</p></div>
+    <div class="room-side-card"><div class="room-side-heading">참가자 <span id="roomPlayerCount"></span></div><div class="room-roster" id="roomRoster"></div></div>
+   </aside>
+   <section class="room-center">
+    <div class="room-center-heading"><div><b>게임 공간</b><small>방장이 게임을 선택하면 모두 함께 시작할 수 있어.</small></div></div>
+    <div id="roomGamePicker"><h3 class="room-subheading">게임 선택</h3><div class="grid" id="multiGrid"></div></div>
+    <div id="multiGame" class="panel hidden"></div>
+   </section>
+   <aside class="room-chat">
+    <div class="room-chat-heading">실시간 채팅</div>
+    <div class="chat-log" id="x99ChatLog"><span class="notice">첫 메시지를 남겨 봐!</span></div>
+    <div class="room-chat-compose"><input id="x99ChatInput" maxlength="120" placeholder="메시지 입력" onkeydown="if(event.key==='Enter')sendX99Chat()"><button onclick="sendX99Chat()">전송</button></div>
+   </aside>
+  </div>
  </div>
- <div class="section-head"><div><h2>멀티플레이 게임</h2><p>친구들과 함께하는 게임 49개 · 방장이 게임을 고르면 모두 같은 화면으로 이동해.</p></div></div>
- <div class="grid" id="multiGrid"></div>
- <div id="multiGame" class="panel hidden"></div>
 </section>
 <div class="footer">X99 · MINI GAME COLLECTION</div>
 </main>
@@ -212,7 +220,7 @@ function renderMultiGrid(){document.getElementById('multiGrid').innerHTML=multiN
 function hideSections(){stopSolo();['home','solo','multi'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function showHome(){hideSections();document.getElementById('home').classList.remove('hidden')}
 function showSolo(){hideSections();document.getElementById('solo').classList.remove('hidden')}
-function showMulti(){hideSections();document.getElementById('multi').classList.remove('hidden');if(window.x99WatchLobby)window.x99WatchLobby()}
+function showMulti(){if(window.X99?.code){document.getElementById('multi').classList.remove('hidden');if(window.x99ShowRoom&&window.X99.room)window.x99ShowRoom(window.X99.room);return;}hideSections();document.getElementById('multi').classList.remove('hidden');if(window.x99WatchLobby)window.x99WatchLobby()}
 
 let soloCleanup=null,currentSolo=null;
 function stopSolo(){if(soloCleanup){try{soloCleanup()}catch(e){console.warn(e)}soloCleanup=null}}
@@ -1342,6 +1350,42 @@ const post = (path, body={}) => api(path,{method:"POST",body:JSON.stringify(body
 const put = (path, body={}) => api(path,{method:"PATCH",body:JSON.stringify(body)});
 const stamp = v => typeof v === "number" ? v : (v ? new Date(v).getTime() : 0);
 const normalizeRoom = r => r && ({...r, createdAt:stamp(r.createdAt),lastActiveAt:stamp(r.lastActiveAt),expiresAt:stamp(r.expiresAt),selectedGameAt: r.selectedGameAt==null?null:Number(r.selectedGameAt)});
+function showRoomUI(room){
+ if(!room)return;
+ const multi=$("multi"),panel=$("roomPanel");
+ document.body.classList.add("x99-in-room");
+ multi.classList.remove("hidden");
+ panel.classList.remove("hidden");
+ $("roomEntry")?.classList.add("hidden");
+ const title=room.title||room.roomTitle||"새로운 방";
+ $("roomTitleDisplay").textContent=title;
+ $("roomCode").textContent=S.code||room.code||"";
+ const ps=Array.isArray(room.players)?room.players:[];
+ const ss=Array.isArray(room.spectators)?room.spectators:[];
+ $("roomPlayerCount").textContent=ps.length+"명";
+ $("roomInfo").textContent=(room.status==="playing"?"게임 진행 중":"게임 대기 중")+" · 최대 "+(room.maxPlayers||10)+"명";
+ $("roomRoster").innerHTML=[...ps.map(p=>({...p,roomRole:"player"})),...ss.map(p=>({...p,roomRole:"spectator"}))].map(p=>'<span><b>'+esc(p.name||"참가자")+'</b><small>'+(p.uid===room.hostUid?'<i class="room-host-tag">방장</i>':p.roomRole==="spectator"?"관전자":"참가자")+'</small></span>').join("")||'<span>아직 참가자가 없어.</span>';
+ const picker=$("roomGamePicker");
+ if(picker)picker.classList.toggle("hidden",Number.isInteger(room.selectedGame)&&room.selectedGame>=0);
+}
+function resetRoomUI(message){
+ if(unsubRoom){unsubRoom();unsubRoom=null;}
+ if(unsubChat){unsubChat();unsubChat=null;}
+ S.code=null;S.room=null;S.latest=null;S.syncKey=null;S.optAt=0;chatMessages=[];
+ document.body.classList.remove("x99-in-room");
+ $("roomPanel")?.classList.add("hidden");
+ $("roomEntry")?.classList.remove("hidden");
+ $("multiGrid")?.classList.remove("hidden");
+ $("roomGamePicker")?.classList.remove("hidden");
+ $("multiGame")?.classList.add("hidden");
+ $("multiGame")?.classList.remove("gamefull");
+ document.body.style.overflow="";
+ if(message&&$("joinResult"))$("joinResult").textContent=message;
+ if($("x99ChatLog"))$("x99ChatLog").innerHTML='<span class="notice">첫 메시지를 남겨 봐!</span>';
+ if(window.x99WatchLobby)window.x99WatchLobby();
+}
+window.x99ShowRoom=showRoomUI;
+
 const coinData = d => ({ coins:Number(d?.coins)||0, unlocked:Array.isArray(d?.unlocked)?d.unlocked:[] });
 const gname = i => (window.X99_NAMES && window.X99_NAMES[i]) || "";
 window.x99LoadCoins = async function(){ const d=await api(`/api/users/${encodeURIComponent(S.uid)}`); window.x99SetCoinState(d.coins,d.unlocked); };
@@ -1405,7 +1449,7 @@ window.joinPublicRoom=async function(code){
 function renderChat(){const log=$("x99ChatLog");if(!log)return;const stick=log.scrollTop+log.clientHeight>=log.scrollHeight-30;log.innerHTML=chatMessages.length?chatMessages.map(m=>`<div class="chat-line"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join(""):'<span class="notice">첫 메시지를 남겨 봐!</span>';if(stick)log.scrollTop=log.scrollHeight;}
 function watchRoom(code){if(unsubRoom)unsubRoom();socket.emit("room:watch",{code,uid:S.uid});unsubRoom=()=>socket.emit("room:unwatch",code);}
 async function watchChat(code){if(unsubChat)unsubChat();try{const d=await api(`/api/rooms/${code}/messages`);chatMessages=d.messages||[];renderChat();}catch(e){console.warn("채팅 불러오기 실패",e)}unsubChat=()=>{chatMessages=[]};}
-function enterRoom(code){S.code=code;watchRoom(code);watchChat(code);}
+function enterRoom(code){S.code=code;document.getElementById("multi").classList.remove("hidden");document.getElementById("roomEntry")?.classList.add("hidden");document.getElementById("roomPanel")?.classList.remove("hidden");document.body.classList.add("x99-in-room");watchRoom(code);watchChat(code);}
 window.createRoom=async function(){const status=$("roomStatus"),button=$("createRoomButton"),name=($("hostName").value.trim()||"방장").slice(0,12),title=($("roomTitle").value.trim()||"새로운 방").slice(0,40),visibility=$("roomVisibility")?.value||"public";if(S.code)return;if(button)button.disabled=true;if(status)status.textContent="서버에 연결하고 있어...";try{const d=await post("/api/rooms",{uid:S.uid,name,title,visibility});enterRoom(d.code)}catch(e){showFirebaseError(e,status)}finally{if(button)button.disabled=false}};
 window.joinRoom=async function(){const code=$("joinCode").value.trim(),output=$("joinResult"),name=($("joinName").value.trim()||"참가자").slice(0,12);if(S.code)return;if(!/^\d{6}$/.test(code)){output.textContent="6자리 숫자 코드를 입력해 줘.";return}output.textContent="방을 찾고 있어...";try{const role=$("joinRole")?.value||"player";await post(`/api/rooms/${code}/join`,{uid:S.uid,name,role});output.textContent="방에 참가했어! 실시간 참가자 정보를 불러오는 중...";enterRoom(code)}catch(e){if(e.message==="ROOM_NOT_FOUND")output.textContent="그 방 코드를 찾을 수 없어. 코드를 다시 확인해 줘.";else if(e.message==="ROOM_FULL")output.textContent="이 방은 플레이어 10명으로 가득 찼어. 관전자로 입장할 수 있어.";else showFirebaseError(e,output)}};
 
