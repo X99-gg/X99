@@ -130,7 +130,7 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
     <div class="room-side-card"><div class="room-side-heading">참가자 <span id="roomPlayerCount"></span></div><div class="room-roster" id="roomRoster"></div></div>
    </aside>
    <section class="room-center">
-    <div class="room-center-heading"><div><b>게임 공간</b><small>방장이 게임을 선택하면 모두 함께 시작할 수 있어.</small></div></div>
+    <div class="room-center-heading"><div><b>게임 공간</b><small>방장이 게임을 선택하면 모두 함께 시작할 수 있어.</small></div><button class="room-light-btn" onclick="x99ChooseGame()">게임 선택</button></div>
     <div id="roomGamePicker"><h3 class="room-subheading">게임 선택</h3><div class="grid" id="multiGrid"></div></div>
     <div id="multiGame" class="panel hidden"></div>
    </section>
@@ -1385,6 +1385,13 @@ function resetRoomUI(message){
  if(window.x99WatchLobby)window.x99WatchLobby();
 }
 window.x99ShowRoom=showRoomUI;
+window.x99ChooseGame=function(){
+ if(!S.room)return;
+ if(S.room.hostUid!==S.uid){$("roomInfo").textContent="게임 선택은 방장만 할 수 있어.";return;}
+ if(S.room.game&&S.room.game.status==="playing"){$("roomInfo").textContent="진행 중인 게임을 먼저 끝내 줘.";return;}
+ $("multiGame").classList.add("hidden");
+ $("roomGamePicker").classList.remove("hidden");
+};
 
 const coinData = d => ({ coins:Number(d?.coins)||0, unlocked:Array.isArray(d?.unlocked)?d.unlocked:[] });
 const gname = i => (window.X99_NAMES && window.X99_NAMES[i]) || "";
