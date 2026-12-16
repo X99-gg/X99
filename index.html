@@ -1389,8 +1389,9 @@ function renderPublicRooms(){
  box.innerHTML=list.length?list.map(r=>{
   const game=Number.isInteger(r.game)?gname(r.game):"게임 선택 전";
   const state=r.status==="playing"?"게임 중":"대기 중";
-  return '<tr><td class="room-title">'+esc(r.title||"새로운 방")+'<small>방장 '+esc(r.hostName||"방장")+' · '+esc(r.code)+'</small></td><td>'+esc(game)+'</td><td>'+(Number(r.players)||0)+'/'+(Number(r.maxPlayers)||10)+(r.spectators?'<small>관전 '+r.spectators+'</small>':'')+'</td><td><span class="lobby-state '+(r.status==="waiting"?"waiting":"")+'">'+state+'</span></td><td><button class="lobby-enter" onclick="joinPublicRoom(\\''+esc(r.code)+'\\')">입장</button></td></tr>';
+  return '<tr><td class="room-title">'+esc(r.title||"새로운 방")+'<small>방장 '+esc(r.hostName||"방장")+' · '+esc(r.code)+'</small></td><td>'+esc(game)+'</td><td>'+(Number(r.players)||0)+'/'+(Number(r.maxPlayers)||10)+(r.spectators?'<small>관전 '+r.spectators+'</small>':'')+'</td><td><span class="lobby-state '+(r.status==="waiting"?"waiting":"")+'">'+state+'</span></td><td><button class="lobby-enter" data-room-code="'+esc(r.code)+'">입장</button></td></tr>';
  }).join(""):'<tr><td colspan="5" class="lobby-empty">현재 공개 게임방이 없어. 첫 번째 방을 만들어 봐!</td></tr>';
+ box.querySelectorAll("[data-room-code]").forEach(btn=>btn.addEventListener("click",()=>window.joinPublicRoom(btn.dataset.roomCode)));
 }
 window.x99FilterRoomList=renderPublicRooms;
 window.x99WatchLobby=function(){if(socket?.connected)socket.emit("lobby:watch");else socket?.once("connect",()=>socket.emit("lobby:watch"));};
