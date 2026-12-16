@@ -17,9 +17,6 @@ const IDLE_TTL = 3 * 60 * 60 * 1000;
 const END_TTL = 2 * 60 * 60 * 1000;
 const MAX_CHAT_MESSAGES = 40;
 
-// 기존 Neon 데이터는 유지하고 방 제목/공개 설정 컬럼만 추가
-await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS room_title TEXT NOT NULL DEFAULT '새로운 방'");
-await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'");
 
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json({ limit: "1mb" }));
@@ -38,6 +35,9 @@ const db = new Pool({
   query_timeout: 10000,
   statement_timeout: 10000
 });
+// 기존 Neon 데이터는 유지하고 방 제목/공개 설정 컬럼만 추가
+await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS room_title TEXT NOT NULL DEFAULT '새로운 방'");
+await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'");
 
 const now = () => Date.now();
 
