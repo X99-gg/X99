@@ -1371,19 +1371,41 @@ S.uid=uid;
 const socketReady = new Promise((resolve,reject)=>{socket=io(SERVER_URL,{transports:["websocket","polling"],timeout:15000});socket.once("connect",resolve);socket.once("connect_error",reject)});
 socket?.on("room:update",room=>{if(!S.code)return;room=normalizeRoom(room);S.latest=room;if(!(room.memberUids||[]).includes(S.uid)){resetRoomUI("방에서 나왔어.");return;}if(S.optAt&&(room.lastActiveAt||0)<S.optAt&&now()-S.optAt<5000)return;S.optAt=0;S.room=room;showRoomUI(room);if(Number.isInteger(room.selectedGame)){const key=`${S.code}:${room.selectedGameAt||room.selectedGame}`;if(S.syncKey!==key){S.syncKey=key;window.showMulti();window.renderX99MultiGame(room.selectedGame)}}window.x99Render();});
 socket?.on("chat:new",m=>{chatMessages.push(m);chatMessages=chatMessages.slice(-40);renderChat();});
+let publicRooms=[];
+socket?.on("rooms:list:update",rooms=>{publicRooms=Array.isArray(rooms)?rooms:[];renderPublicRooms();});
+socket?.on("rooms:list:error",()=>{const el=$("publicRoomRows");if(el)el.innerHTML='<tr><td colspan="5" class="lobby-empty">목록을 불러오지 못했어. 잠시 뒤 다시 시도해 줘.</td></tr>';});
 socket?.on("room:error",e=>console.warn("방 연결 오류",e));
-authReady.then(async cred=>{S.uid=cred.user.uid;try{await socketReady;if($("roomStatus"))$("roomStatus").textContent="서버에 연결됐어. 방을 만들 수 있어.";await cleanupExpiredRooms();await window.x99LoadCoins()}catch(e){showFirebaseError(e,$("roomStatus"))}}).catch(e=>showFirebaseError(e,$("roomStatus")));
+authReady.then(async cred=>{S.uid=cred.user.uid;try{await socketReady;if($("roomStatus"))$("roomStatus").textContent="서버에 연결됐어. 방을 만들 수 있어.";window.x99WatchLobby();await cleanupExpiredRooms();await window.x99LoadCoins()}catch(e){showFirebaseError(e,$("roomStatus"))}}).catch(e=>showFirebaseError(e,$("roomStatus")));
 function showFirebaseError(error,target){console.error(error);let text=error?.message||"서버 연결에 실패했어. 잠시 뒤 다시 시도해 줘.";if(target)target.textContent=text;return text;}
 const errTarget=()=>S.code?$("roomInfo"):$ ("roomStatus");
 const msg=t=>{const el=$("mgMsg")||$("roomInfo");if(el)el.textContent=t||""};
 async function cleanupExpiredRooms(){try{await post("/api/cleanup",{});}catch(e){console.warn("만료 방 정리 실패",e)}}
 async function deleteMessages(code){try{await api(`/api/rooms/${code}/messages`,{method:"DELETE",body:JSON.stringify({uid:S.uid})})}catch{}}
 
+function renderPublicRooms(){
+ const box=$("publicRoomRows");if(!box)return;
+ const q=($("roomSearch")?.value||"").trim().toLowerCase(),filter=$("roomFilter")?.value||"all";
+ const list=publicRooms.filter(r=>(filter==="all"||r.status===filter)&&(!q||String(r.title||"").toLowerCase().includes(q)||String(gname(r.game)||"").toLowerCase().includes(q)));
+ box.innerHTML=list.length?list.map(r=>{
+  const game=Number.isInteger(r.game)?gname(r.game):"게임 선택 전";
+  const state=r.status==="playing"?"게임 중":"대기 중";
+  return '<tr><td class="room-title">'+esc(r.title||"새로운 방")+'<small>방장 '+esc(r.hostName||"방장")+' · '+esc(r.code)+'</small></td><td>'+esc(game)+'</td><td>'+(Number(r.players)||0)+'/'+(Number(r.maxPlayers)||10)+(r.spectators?'<small>관전 '+r.spectators+'</small>':'')+'</td><td><span class="lobby-state '+(r.status==="waiting"?"waiting":"")+'">'+state+'</span></td><td><button class="lobby-enter" onclick="joinPublicRoom(\\''+esc(r.code)+'\\')">입장</button></td></tr>';
+ }).join(""):'<tr><td colspan="5" class="lobby-empty">현재 공개 게임방이 없어. 첫 번째 방을 만들어 봐!</td></tr>';
+}
+window.x99FilterRoomList=renderPublicRooms;
+window.x99WatchLobby=function(){if(socket?.connected)socket.emit("lobby:watch");else socket?.once("connect",()=>socket.emit("lobby:watch"));};
+window.x99RefreshRoomList=async function(){try{const d=await api("/api/rooms");publicRooms=d.rooms||[];renderPublicRooms();}catch(e){const box=$("publicRoomRows");if(box)box.innerHTML='<tr><td colspan="5" class="lobby-empty">서버 연결을 확인해 줘.</td></tr>';}};
+window.joinPublicRoom=async function(code){
+ const output=$("joinResult"),name=($("joinName").value.trim()||$("hostName").value.trim()||"참가자").slice(0,12);
+ if(S.code)return;
+ try{await post("/api/rooms/"+encodeURIComponent(code)+"/join",{uid:S.uid,name,role:$("joinRole")?.value||"player"});enterRoom(code);}
+ catch(e){if(output)output.textContent=e.message==="ROOM_FULL"?"이 방은 가득 찼어.":"방에 입장하지 못했어: "+e.message;}
+};
 function renderChat(){const log=$("x99ChatLog");if(!log)return;const stick=log.scrollTop+log.clientHeight>=log.scrollHeight-30;log.innerHTML=chatMessages.length?chatMessages.map(m=>`<div class="chat-line"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join(""):'<span class="notice">첫 메시지를 남겨 봐!</span>';if(stick)log.scrollTop=log.scrollHeight;}
 function watchRoom(code){if(unsubRoom)unsubRoom();socket.emit("room:watch",{code,uid:S.uid});unsubRoom=()=>socket.emit("room:unwatch",code);}
 async function watchChat(code){if(unsubChat)unsubChat();try{const d=await api(`/api/rooms/${code}/messages`);chatMessages=d.messages||[];renderChat();}catch(e){console.warn("채팅 불러오기 실패",e)}unsubChat=()=>{chatMessages=[]};}
 function enterRoom(code){S.code=code;watchRoom(code);watchChat(code);}
-window.createRoom=async function(){const status=$("roomStatus"),button=$("createRoomButton"),name=($("hostName").value.trim()||"방장").slice(0,12);if(S.code)return;if(button)button.disabled=true;if(status)status.textContent="서버에 연결하고 있어...";try{const d=await post("/api/rooms",{uid:S.uid,name});enterRoom(d.code)}catch(e){showFirebaseError(e,status)}finally{if(button)button.disabled=false}};
+window.createRoom=async function(){const status=$("roomStatus"),button=$("createRoomButton"),name=($("hostName").value.trim()||"방장").slice(0,12),title=($("roomTitle").value.trim()||"새로운 방").slice(0,40),visibility=$("roomVisibility")?.value||"public";if(S.code)return;if(button)button.disabled=true;if(status)status.textContent="서버에 연결하고 있어...";try{const d=await post("/api/rooms",{uid:S.uid,name,title,visibility});enterRoom(d.code)}catch(e){showFirebaseError(e,status)}finally{if(button)button.disabled=false}};
 window.joinRoom=async function(){const code=$("joinCode").value.trim(),output=$("joinResult"),name=($("joinName").value.trim()||"참가자").slice(0,12);if(S.code)return;if(!/^\d{6}$/.test(code)){output.textContent="6자리 숫자 코드를 입력해 줘.";return}output.textContent="방을 찾고 있어...";try{const role=$("joinRole")?.value||"player";await post(`/api/rooms/${code}/join`,{uid:S.uid,name,role});output.textContent="방에 참가했어! 실시간 참가자 정보를 불러오는 중...";enterRoom(code)}catch(e){if(e.message==="ROOM_NOT_FOUND")output.textContent="그 방 코드를 찾을 수 없어. 코드를 다시 확인해 줘.";else if(e.message==="ROOM_FULL")output.textContent="이 방은 플레이어 10명으로 가득 찼어. 관전자로 입장할 수 있어.";else showFirebaseError(e,output)}};
 
 /* ---------- 턴/종료 공통 로직 ---------- */
