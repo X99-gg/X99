@@ -35,6 +35,27 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
 .coin-pill{background:#fff8e1;border:1px solid #f3dd9a;color:#8a6200;padding:8px 13px;border-radius:9px;font-weight:800;font-size:14px}
 .hdr-right{display:flex;gap:10px;align-items:center}
 .card.locked{background:#f7f8fb;border-style:dashed}.card.locked small{color:#a06a00;font-weight:800}
+ /* 끄투 스타일 공개 게임방 로비 */
+ #multi .section-head h2{color:#242424}
+ .lobby-shell{background:#fff;border:1px solid #e6e6e6;border-radius:8px;overflow:hidden;margin-top:14px}
+ .lobby-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#fff;border-bottom:2px solid #d94b4b}
+ .lobby-top h3{margin:0;font-size:20px;color:#292929}.lobby-top p{margin:4px 0 0;color:#888;font-size:13px}
+ .lobby-tools{display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:10px;padding:14px 16px;background:#fafafa;border-bottom:1px solid #eee}
+ .lobby-tools input,.lobby-tools select{min-width:0}
+ .lobby-create{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:9px;padding:14px 16px;border-bottom:1px solid #eee;align-items:end}
+ .lobby-create label{margin:0 0 6px}.lobby-create input,.lobby-create select,.lobby-tools input,.lobby-tools select{width:100%;padding:11px;border:1px solid #ddd;border-radius:5px;background:#fff;color:#333}
+ .lobby-create button{background:#d94b4b;color:#fff;border-radius:5px;white-space:nowrap}
+ .lobby-table-wrap{overflow-x:auto}.lobby-table{width:100%;border-collapse:collapse;min-width:560px;font-size:14px}
+ .lobby-table th{background:#f6f6f6;color:#666;font-weight:700;padding:12px 10px;border-bottom:1px solid #e5e5e5;text-align:center}
+ .lobby-table td{padding:13px 10px;border-bottom:1px solid #eee;text-align:center;color:#555}.lobby-table tr:last-child td{border-bottom:0}
+ .lobby-table .room-title{text-align:left;font-weight:750;color:#333}.lobby-table .room-title small{display:block;color:#999;font-weight:400;margin-top:3px}
+ .lobby-state{display:inline-block;padding:4px 8px;border-radius:3px;font-size:12px;background:#f2f2f2;color:#777}.lobby-state.waiting{background:#fff0f0;color:#cf4545}
+ .lobby-enter{padding:7px 12px;background:#d94b4b;color:#fff;border-radius:4px;font-size:13px}
+ .lobby-empty{padding:38px 12px!important;color:#999!important}
+ .lobby-code-row{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;padding:14px 16px;background:#fafafa;align-items:end}
+ .lobby-code-row label{margin:0 0 6px}.lobby-code-row input,.lobby-code-row select{width:100%;padding:11px;border:1px solid #ddd;border-radius:5px;background:#fff}
+ .lobby-code-row button{background:#555;color:#fff;border-radius:5px;white-space:nowrap}.lobby-foot{padding:10px 16px;color:#999;font-size:12px;background:#fff}
+ @media(max-width:650px){.lobby-create{grid-template-columns:1fr 1fr}.lobby-create>div:first-child{grid-column:1/-1}.lobby-tools{grid-template-columns:1fr}.lobby-code-row{grid-template-columns:1fr 1fr}.lobby-code-row button{grid-column:1/-1}}
 .mgbar{display:none}
 #multiGame.gamefull{position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;border:0;box-shadow:none;overflow:auto;background:var(--bg);padding:14px max(4vw,14px) 40px}
 #multiGame.gamefull>*{max-width:760px;margin-left:auto;margin-right:auto}
@@ -78,21 +99,25 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
  <div id="soloGame" class="panel hidden"></div>
 </section>
 <section id="multi" class="hidden">
- <div class="section-head"><div><h2>친구와 함께하기</h2><p>방을 만들거나 친구의 방에 참가해 봐.</p></div></div>
- <div id="roomEntry">
-  <div class="panel">
-   <h3>방 만들기</h3><p class="notice">방을 만들면 6자리 방 코드가 생겨. 친구에게 코드를 알려줘!</p>
-   <label>닉네임</label><input id="hostName" maxlength="12" placeholder="내 닉네임">
-   <div style="margin-top:13px"><button id="createRoomButton" class="primary" onclick="createRoom()">방 만들기</button></div>
-   <p class="notice" id="roomStatus" aria-live="polite">서버 연결 상태를 확인하고 있어...</p>
+ <div class="section-head"><div><h2>게임방</h2><p>원하는 방에 들어가 친구들과 함께 플레이해 봐.</p></div></div>
+ <div id="roomEntry" class="lobby-shell">
+  <div class="lobby-top"><div><h3>공개 게임방 목록</h3><p>누구나 입장할 수 있는 게임방이 표시돼.</p></div><button class="ghost" onclick="x99RefreshRoomList()">새로고침</button></div>
+  <div class="lobby-create">
+   <div><label>방 제목</label><input id="roomTitle" maxlength="40" placeholder="예: 즐겁게 끝말잇기 해요"></div>
+   <div><label>닉네임</label><input id="hostName" maxlength="12" placeholder="내 닉네임"></div>
+   <div><label>공개 설정</label><select id="roomVisibility"><option value="public">공개방</option><option value="private">비공개방</option></select></div>
+   <div><button id="createRoomButton" onclick="createRoom()">방 만들기</button></div>
   </div>
-  <div class="panel">
-   <h3>방 코드 입력</h3><label>닉네임</label><input id="joinName" maxlength="12" placeholder="내 닉네임">
-   <label>6자리 방 코드</label><input id="joinCode" maxlength="6" inputmode="numeric" placeholder="예: 482193">
-   <label>입장 방식</label><select id="joinRole" style="width:100%;padding:12px;border:1px solid #d7dfeb;border-radius:9px;background:#fff"><option value="player">플레이어로 입장</option><option value="spectator">관전자로 입장</option></select>
-   <div style="margin-top:13px"><button class="cyan" onclick="joinRoom()">방 참가하기</button></div>
-   <div id="joinResult" class="result"></div>
+  <div class="lobby-tools"><input id="roomSearch" placeholder="방 제목 또는 게임 검색" oninput="x99FilterRoomList()"><select id="roomFilter" onchange="x99FilterRoomList()"><option value="all">모든 게임방</option><option value="waiting">대기 중</option><option value="playing">게임 중</option></select></div>
+  <div class="lobby-table-wrap"><table class="lobby-table"><thead><tr><th style="width:55%">방 제목</th><th>게임</th><th>인원</th><th>상태</th><th></th></tr></thead><tbody id="publicRoomRows"><tr><td colspan="5" class="lobby-empty">게임방 목록을 불러오는 중...</td></tr></tbody></table></div>
+  <div class="lobby-foot" id="roomStatus" aria-live="polite">서버 연결 상태를 확인하고 있어...</div>
+  <div class="lobby-code-row">
+   <div><label>닉네임</label><input id="joinName" maxlength="12" placeholder="내 닉네임"></div>
+   <div><label>비공개방 코드</label><input id="joinCode" maxlength="6" inputmode="numeric" placeholder="6자리 숫자"></div>
+   <div><button onclick="joinRoom()">비공개방 입장</button></div>
+   <select id="joinRole" style="grid-column:1/-1"><option value="player">플레이어로 입장</option><option value="spectator">관전자로 입장</option></select>
   </div>
+  <div id="joinResult" class="lobby-foot"></div>
  </div>
  <div id="roomPanel" class="panel hidden">
   <div class="room-bar">
@@ -187,7 +212,7 @@ function renderMultiGrid(){document.getElementById('multiGrid').innerHTML=multiN
 function hideSections(){stopSolo();['home','solo','multi'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function showHome(){hideSections();document.getElementById('home').classList.remove('hidden')}
 function showSolo(){hideSections();document.getElementById('solo').classList.remove('hidden')}
-function showMulti(){hideSections();document.getElementById('multi').classList.remove('hidden')}
+function showMulti(){hideSections();document.getElementById('multi').classList.remove('hidden');if(window.x99WatchLobby)window.x99WatchLobby()}
 
 let soloCleanup=null,currentSolo=null;
 function stopSolo(){if(soloCleanup){try{soloCleanup()}catch(e){console.warn(e)}soloCleanup=null}}
