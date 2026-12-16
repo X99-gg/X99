@@ -15,6 +15,7 @@ const FRONTEND_URL = "https://x99-gg.github.io";
 const MAX_PLAYERS = 10;
 const IDLE_TTL = 3 * 60 * 60 * 1000;
 const END_TTL = 2 * 60 * 60 * 1000;
+const MAX_CHAT_MESSAGES = 40;
 
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(express.json({ limit: "1mb" }));
@@ -443,6 +444,19 @@ app.post("/api/rooms/:code/messages", async (req, res) => {
        RETURNING id, uid, player_name AS name,
                  message AS text, created_at AS at`,
       [code, uid, String(name).slice(0, 12), String(text).slice(0, 120)]
+    );
+
+    // 방마다 최신 채팅 40개만 보관해 Neon 저장 공간을 절약
+    await db.query(
+      `DELETE FROM messages
+       WHERE room_code = $1
+         AND id NOT IN (
+           SELECT id FROM messages
+           WHERE room_code = $1
+           ORDER BY id DESC
+           LIMIT $2
+         )`,
+      [code, MAX_CHAT_MESSAGES]
     );
 
     io.to(`room:${code}`).emit("chat:new", result.rows[0]);
