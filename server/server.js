@@ -39,6 +39,30 @@ const db = new Pool({
 await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS room_title TEXT NOT NULL DEFAULT '새로운 방'");
 await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'");
 
+// 이용자 단어 제안: 기존 테이블과 데이터는 건드리지 않고 새 테이블만 추가
+await db.query(`
+  CREATE TABLE IF NOT EXISTS word_suggestions (
+    id BIGSERIAL PRIMARY KEY,
+    word TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ('general','book','anime','character','game','other')),
+    note TEXT NOT NULL DEFAULT '',
+    submitter_uid TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    reviewed_at TIMESTAMPTZ,
+    reviewer_uid TEXT
+  )
+`);
+await db.query(`
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_word_suggestions_active_word
+  ON word_suggestions (LOWER(word))
+  WHERE status IN ('pending','approved')
+`);
+await db.query(`
+  CREATE INDEX IF NOT EXISTS idx_word_suggestions_status_created
+  ON word_suggestions (status, created_at DESC)
+`);
+
 const now = () => Date.now();
 
 function roomShape(row) {
@@ -574,6 +598,98 @@ app.post('/api/coins/unlock',async(req,res)=>{const {uid,game,cost}=req.body||{}
 const adminToken=uid=>crypto.createHmac('sha256',process.env.ADMIN_SECRET).update(String(uid)).digest('hex');
 const safeEqual=(left,right)=>{const a=Buffer.from(String(left));const b=Buffer.from(String(right));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
 const isAdmin=(uid,token)=>{if(!process.env.ADMIN_UID||!process.env.ADMIN_SECRET||uid!==process.env.ADMIN_UID||typeof token!=='string')return false;return safeEqual(token,adminToken(uid))};
+
+// 승인된 이용자 제안 단어만 게임 사전에 전달
+app.get('/api/words/approved', async (req,res)=>{
+  try {
+    const q=await db.query(
+      `SELECT word, category,
+              CASE WHEN category='general' THEN 0 ELSE 2 END AS flags
+       FROM word_suggestions
+       WHERE status='approved'
+       ORDER BY word ASC
+       LIMIT 30000`
+    );
+    res.json({words:q.rows});
+  } catch(e) {
+    console.error(e);
+    res.status(500).json({error:'WORD_DICTIONARY_FAILED'});
+  }
+});
+
+// 이용자 단어 제안
+app.post('/api/words/suggest', async (req,res)=>{
+  const {uid,word,category,note=''}=req.body||{};
+  const cleanWord=typeof word==='string' ? word.normalize('NFC').trim().replace(/\\s+/gu,'') : '';
+  const categories=['general','book','anime','character','game','other'];
+  if(typeof uid!=='string'||!uid.trim()||uid.length>100||
+     !/^[\\p{L}\\p{N}·・ㆍ-]{2,30}$/u.test(cleanWord)||
+     !categories.includes(category)||
+     typeof note!=='string'||note.length>160) {
+    return res.status(400).json({error:'INVALID_WORD_SUGGESTION'});
+  }
+  try {
+    const count=await db.query(
+      `SELECT COUNT(*)::int AS n FROM word_suggestions
+       WHERE submitter_uid=$1 AND created_at>NOW()-INTERVAL '1 day'`,
+      [uid]
+    );
+    if(count.rows[0].n>=20) return res.status(429).json({error:'WORD_SUGGESTION_LIMIT'});
+    const q=await db.query(
+      `INSERT INTO word_suggestions(word,category,note,submitter_uid)
+       VALUES($1,$2,$3,$4)
+       RETURNING id,word,category,status,created_at`,
+      [cleanWord,category,note.trim(),uid]
+    );
+    res.json({suggestion:q.rows[0]});
+  } catch(e) {
+    if(e.code==='23505') return res.status(409).json({error:'WORD_ALREADY_SUGGESTED'});
+    console.error(e);
+    res.status(500).json({error:'WORD_SUGGEST_FAILED'});
+  }
+});
+
+// 관리자용 대기 단어 목록
+app.get('/api/admin/words', async (req,res)=>{
+  const {uid,token}=req.query;
+  if(!isAdmin(String(uid||''),String(token||''))) return res.status(403).json({error:'ADMIN_ONLY'});
+  try {
+    const q=await db.query(
+      `SELECT id,word,category,note,created_at
+       FROM word_suggestions WHERE status='pending'
+       ORDER BY created_at ASC LIMIT 200`
+    );
+    res.json({words:q.rows});
+  } catch(e) {
+    console.error(e);
+    res.status(500).json({error:'WORD_REVIEW_LIST_FAILED'});
+  }
+});
+
+// 관리자 승인 또는 거절
+app.post('/api/admin/words/:id/review', async (req,res)=>{
+  const {uid,token,action}=req.body||{};
+  if(!isAdmin(String(uid||''),String(token||''))) return res.status(403).json({error:'ADMIN_ONLY'});
+  if(!['approve','reject'].includes(action)) return res.status(400).json({error:'INVALID_REVIEW_ACTION'});
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1) return res.status(400).json({error:'INVALID_WORD_ID'});
+  try {
+    const status=action==='approve'?'approved':'rejected';
+    const q=await db.query(
+      `UPDATE word_suggestions
+       SET status=$2, reviewed_at=NOW(), reviewer_uid=$3
+       WHERE id=$1 AND status='pending'
+       RETURNING id,word,status`,
+      [id,status,uid]
+    );
+    if(!q.rowCount) return res.status(404).json({error:'WORD_SUGGESTION_NOT_FOUND'});
+    res.json({suggestion:q.rows[0]});
+  } catch(e) {
+    if(e.code==='23505') return res.status(409).json({error:'WORD_ALREADY_IN_DICTIONARY'});
+    console.error(e);
+    res.status(500).json({error:'WORD_REVIEW_FAILED'});
+  }
+});
 
 // 관리자 로그인: UID와 Render 환경변수의 비밀키를 모두 확인
 app.post('/api/admin/login',(req,res)=>{
