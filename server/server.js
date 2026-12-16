@@ -620,10 +620,10 @@ app.get('/api/words/approved', async (req,res)=>{
 // 이용자 단어 제안
 app.post('/api/words/suggest', async (req,res)=>{
   const {uid,word,category,note=''}=req.body||{};
-  const cleanWord=typeof word==='string' ? word.normalize('NFC').trim().replace(/\\s+/gu,'') : '';
+  const cleanWord=typeof word==='string' ? word.normalize('NFC').trim().replace(/\s+/gu,'') : '';
   const categories=['general','book','anime','character','game','other'];
   if(typeof uid!=='string'||!uid.trim()||uid.length>100||
-     !/^[\\p{L}\\p{N}·・ㆍ-]{2,30}$/u.test(cleanWord)||
+     !/^[\p{L}\p{N}·・ㆍ-]{2,30}$/u.test(cleanWord)||
      !categories.includes(category)||
      typeof note!=='string'||note.length>160) {
     return res.status(400).json({error:'INVALID_WORD_SUGGESTION'});
