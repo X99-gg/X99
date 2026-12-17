@@ -100,6 +100,47 @@ body.x99-in-room{background:#ededed}body.x99-in-room>header{display:none}body.x9
 .kk-room-game-area #multiGame{margin:8px 0 0;border-radius:5px}
 @media(max-width:600px){.kk-room-tabs .kk-tab{min-width:auto;padding:10px 13px}.kk-room-titlebar{align-items:flex-start;flex-direction:column}.kk-room-seats{grid-template-columns:repeat(2,minmax(0,1fr))}.kk-room-game-area .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kk-room-chat-area .chat-log{height:145px;max-height:145px}}
 
+
+/* X99 public room lobby: classic two-column room browser */
+#multi{max-width:none}
+.kk-lobby-tabs{display:flex;align-items:stretch;gap:2px;background:#d7d7d7;border-bottom:1px solid #bbb;overflow-x:auto;white-space:nowrap}
+.kk-lobby-tabs .kk-lobby-tab{min-width:100px;border:0;border-radius:0;background:#f4f4f4;color:#333;padding:11px 18px;font-size:13px}
+.kk-lobby-tabs .kk-lobby-tab.active{background:#f5b2b5;color:#74383b}.kk-lobby-tabs>span{flex:1}
+#roomEntry.lobby-shell{display:grid;grid-template-columns:minmax(230px,285px) minmax(0,1fr);grid-template-areas:"top top" "create list" "join list" "status status";gap:0;margin:0;border:0;border-radius:0;background:#e8e8e8;min-height:620px}
+#roomEntry .lobby-top{grid-area:top;padding:10px 14px;background:#e1e1e1;border-bottom:1px solid #c5c5c5}
+#roomEntry .lobby-top h3{font-size:15px}#roomEntry .lobby-top p{display:none}
+#roomEntry .lobby-create{grid-area:create;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:#f0f0f0;border-right:1px solid #c9c9c9;border-bottom:1px solid #c9c9c9}
+#roomEntry .lobby-create label,#roomEntry .lobby-code-row label{margin:0 0 5px;color:#666;font-size:12px}
+#roomEntry .lobby-create input,#roomEntry .lobby-create select,#roomEntry .lobby-code-row input{padding:9px 10px;border-radius:5px;font-size:13px}
+#roomEntry .lobby-create button{width:100%;padding:10px;background:#e99a9e;color:#5c3032;border-radius:5px}
+#roomEntry .lobby-tools{grid-area:list;display:grid;grid-template-columns:minmax(0,1fr) 150px;padding:10px 12px;background:#e8e8e8;border:0;gap:8px}
+#roomEntry .lobby-table-wrap{grid-area:list;align-self:start;margin:52px 10px 10px;overflow:visible}
+#roomEntry .lobby-table{width:100%;min-width:0;border-collapse:separate;border-spacing:6px 5px;font-size:13px}
+#roomEntry .lobby-table thead{display:none}#roomEntry .lobby-table tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#roomEntry .lobby-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "game count" "state enter";align-content:start;min-width:0;padding:9px 10px;background:#f4b7ba;border:1px solid #e5a0a4;border-radius:11px;box-shadow:0 2px 2px #0002}
+#roomEntry .lobby-table td{border:0;padding:3px 2px;text-align:left;color:#493638;min-width:0}
+#roomEntry .lobby-table td:nth-child(1){grid-area:title;font-size:14px;font-weight:800}
+#roomEntry .lobby-table td:nth-child(1) small{font-size:10px;color:#79595a}
+#roomEntry .lobby-table td:nth-child(2){grid-area:game;font-size:11px}#roomEntry .lobby-table td:nth-child(3){grid-area:count;text-align:right;font-size:11px}
+#roomEntry .lobby-table td:nth-child(4){grid-area:state;font-size:11px}#roomEntry .lobby-table td:nth-child(5){grid-area:enter;text-align:right}
+#roomEntry .lobby-state{padding:2px 5px;background:#fff8f8}
+#roomEntry .lobby-enter{padding:5px 10px;background:#fff;color:#8a4549;border:1px solid #e7a2a6;border-radius:4px;font-size:11px}
+#roomEntry .lobby-empty{grid-column:1/-1!important;display:block!important;text-align:center!important;background:#f4f4f4!important;padding:30px!important;border-radius:8px}
+#roomEntry .lobby-foot{grid-area:status;background:#dedede;padding:8px 12px;color:#666;font-size:11px}
+#roomEntry .lobby-code-row{grid-area:join;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:#f0f0f0;border-right:1px solid #c9c9c9}
+#roomEntry .lobby-code-row button{background:#555;color:white;border-radius:5px;padding:9px}
+#roomEntry .lobby-code-row select{width:100%;padding:8px;border:1px solid #ddd;border-radius:5px;background:white}
+@media(max-width:720px){
+ #roomEntry.lobby-shell{grid-template-columns:1fr;grid-template-areas:"top" "create" "join" "list" "status";min-height:0}
+ #roomEntry .lobby-create,#roomEntry .lobby-code-row{border-right:0;border-bottom:1px solid #ccc}
+ #roomEntry .lobby-tools{grid-template-columns:minmax(0,1fr) 115px}
+ #roomEntry .lobby-table-wrap{margin:52px 5px 8px}
+ #roomEntry .lobby-table tbody{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #roomEntry .lobby-create{display:grid;grid-template-columns:1fr 1fr}
+ #roomEntry .lobby-create>div:first-child{grid-column:1/-1}
+}
+@media(max-width:390px){#roomEntry .lobby-table tbody{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -124,7 +165,9 @@ body.x99-in-room{background:#ededed}body.x99-in-room>header{display:none}body.x9
  <div id="soloGame" class="panel hidden"></div>
 </section>
 <section id="multi" class="hidden">
- <div class="section-head"><div><h2>게임방</h2><p>친구들과 같이 할 방을 찾아보거나 새로 만들어 봐.</p></div></div>
+ <nav class="kk-lobby-tabs" aria-label="게임 메뉴">
+  <button class="kk-lobby-tab active">게임방</button><button class="kk-lobby-tab" onclick="showSolo()">혼자 하기</button><button class="kk-lobby-tab" onclick="showHome()">홈</button><span></span><button class="kk-lobby-tab" onclick="x99RefreshRoomList()">새로고침</button>
+ </nav>
  <div id="roomEntry" class="lobby-shell">
   <div class="lobby-top"><div><h3>공개 게임방 목록</h3><p>지금 들어갈 수 있는 공개방이 여기에 모여 있어.</p></div><button class="ghost" onclick="x99RefreshRoomList()">새로고침</button></div>
   <div class="lobby-create">
