@@ -221,6 +221,17 @@ body:has(#home:not(.hidden)) main{max-width:1120px;padding:24px 18px 50px}
 #home #featured .card{border-radius:6px;box-shadow:none;border-color:#eee}
 @media(max-width:600px){#home .hero{min-height:320px;padding:28px 20px;background-position:58% center}#home .hero p{font-size:15px}#home .hero-actions button{min-width:0;flex:1}}
 
+
+/* Room cards: waiting rooms are neutral grey; active games are coral red */
+#roomEntry .lobby-table tbody tr.room-card-waiting{background:#e2e2e2!important;border-color:#c7c7c7!important;color:#444!important}
+#roomEntry .lobby-table tbody tr.room-card-waiting td{color:#444!important}
+#roomEntry .lobby-table tbody tr.room-card-playing{background:#ef777b!important;border-color:#df5c62!important;color:#fff!important}
+#roomEntry .lobby-table tbody tr.room-card-playing td{color:#fff!important}
+#roomEntry .lobby-table tbody tr.room-card-playing td:nth-child(1) small{color:#fff!important;opacity:.88}
+#roomEntry .lobby-state.waiting{background:#f5f5f5;color:#666}
+#roomEntry .lobby-state.playing{background:#b93f45;color:#fff}
+.kk-selected-game{padding:14px 16px;margin:8px 0;background:#e4e4e4;border:1px solid #c8c8c8;border-radius:5px;color:#444;font-size:14px;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -276,7 +287,8 @@ body:has(#home:not(.hidden)) main{max-width:1120px;padding:24px 18px 50px}
    <div class="kk-room-stage-head"><b>참가자</b><span id="roomPlayerCount"></span></div>
    <div class="kk-room-seats" id="roomRoster"><span>참가자를 불러오는 중...</span></div>
    <div class="kk-room-game-area">
-    <div class="kk-room-game-head"><div><b>게임 선택</b><small id="roomInfo" class="room-info">방 정보를 불러오는 중...</small></div><button class="kk-select-game" onclick="x99ChooseGame()">게임 변경</button></div>
+    <div class="kk-room-game-head"><div><b>게임 설정</b><small id="roomInfo" class="room-info">방 정보를 불러오는 중...</small></div><button class="kk-select-game" onclick="x99ChooseGame()">게임 선택</button></div>
+    <div id="roomSelectedGame" class="kk-selected-game hidden"></div>
     <div id="roomGamePicker"><div class="grid" id="multiGrid"></div></div><div id="multiGame" class="panel hidden"></div>
    </div>
   </div>
@@ -1504,10 +1516,14 @@ function showRoomUI(room){
  const ps=Array.isArray(room.players)?room.players:[];
  const ss=Array.isArray(room.spectators)?room.spectators:[];
  $("roomPlayerCount").textContent=ps.length+"명";
- $("roomInfo").textContent=(room.status==="playing"?"게임 진행 중":"게임 대기 중")+" · 최대 "+(room.maxPlayers||10)+"명";
+ const chosen=Number.isInteger(room.selectedGame)&&room.selectedGame>=0;
+ const gameName=chosen?(gname(room.selectedGame)||"선택된 게임"):"아직 게임을 선택하지 않았어.";
+ $("roomInfo").textContent=(room.status==="playing"?"게임 진행 중":chosen?"게임 선택 완료":"게임 대기 중")+" · 최대 "+(room.maxPlayers||10)+"명";
  $("roomRoster").innerHTML=[...ps.map(p=>({...p,roomRole:"player"})),...ss.map(p=>({...p,roomRole:"spectator"}))].map(p=>'<span><b>'+esc(p.name||"참가자")+'</b><small>'+(p.uid===room.hostUid?'<i class="room-host-tag">방장</i>':p.roomRole==="spectator"?"관전자":"참가자")+'</small></span>').join("")||'<span>아직 참가자가 없어.</span>';
- const picker=$("roomGamePicker");
- if(picker)picker.classList.toggle("hidden",Number.isInteger(room.selectedGame)&&room.selectedGame>=0);
+ const picker=$("roomGamePicker"),selected=$("roomSelectedGame"),gameBox=$("multiGame");
+ if(picker)picker.classList.toggle("hidden",chosen);
+ if(selected){selected.textContent=chosen?"선택한 게임: "+gameName:"게임을 선택하면 여기에 표시돼.";selected.classList.toggle("hidden",!chosen);}
+ if(gameBox)gameBox.classList.add("hidden");
 }
 function resetRoomUI(message){
  if(unsubRoom){unsubRoom();unsubRoom=null;}
@@ -1531,6 +1547,7 @@ window.x99ChooseGame=function(){
  if(S.room.hostUid!==S.uid){$("roomInfo").textContent="게임 선택은 방장만 할 수 있어.";return;}
  if(S.room.game&&S.room.game.status==="playing"){$("roomInfo").textContent="진행 중인 게임을 먼저 끝내 줘.";return;}
  $("multiGame").classList.add("hidden");
+ $("roomSelectedGame")?.classList.add("hidden");
  $("roomGamePicker").classList.remove("hidden");
 };
 
@@ -1635,7 +1652,7 @@ S.uid=uid;
  };
 })();
 const socketReady = new Promise((resolve,reject)=>{socket=io(SERVER_URL,{transports:["websocket","polling"],timeout:15000});socket.once("connect",resolve);socket.once("connect_error",reject)});
-socket?.on("room:update",room=>{if(!S.code)return;room=normalizeRoom(room);S.latest=room;if(!(room.memberUids||[]).includes(S.uid)){resetRoomUI("방에서 나왔어.");return;}if(S.optAt&&(room.lastActiveAt||0)<S.optAt&&now()-S.optAt<5000)return;S.optAt=0;S.room=room;showRoomUI(room);if(Number.isInteger(room.selectedGame)){const key=`${S.code}:${room.selectedGameAt||room.selectedGame}`;if(S.syncKey!==key){S.syncKey=key;window.showMulti();window.renderX99MultiGame(room.selectedGame)}}window.x99Render();});
+socket?.on("room:update",room=>{if(!S.code)return;room=normalizeRoom(room);S.latest=room;if(!(room.memberUids||[]).includes(S.uid)){resetRoomUI("방에서 나왔어.");return;}if(S.optAt&&(room.lastActiveAt||0)<S.optAt&&now()-S.optAt<5000)return;S.optAt=0;S.room=room;showRoomUI(room);const gameStarted=room.status==="playing"&&room.game&&room.game.status==="playing"&&Number.isInteger(room.selectedGame);if(gameStarted){const key=`${S.code}:${room.selectedGameAt||room.selectedGame}`;if(S.syncKey!==key){S.syncKey=key;window.showMulti();window.renderX99MultiGame(room.selectedGame)}window.x99Render();}else{S.syncKey=null;}});
 socket?.on("chat:new",m=>{chatMessages.push(m);chatMessages=chatMessages.slice(-40);renderChat();});
 let publicRooms=[];
 socket?.on("rooms:list:update",rooms=>{publicRooms=Array.isArray(rooms)?rooms:[];renderPublicRooms();});
@@ -1655,7 +1672,8 @@ function renderPublicRooms(){
  box.innerHTML=list.length?list.map(r=>{
   const game=Number.isInteger(r.game)?gname(r.game):"게임 선택 전";
   const state=r.status==="playing"?"게임 중":"대기 중";
-  return '<tr><td class="room-title">'+esc(r.title||"새로운 방")+'<small>방장 '+esc(r.hostName||"방장")+' · '+esc(r.code)+'</small></td><td>'+esc(game)+'</td><td>'+(Number(r.players)||0)+'/'+(Number(r.maxPlayers)||10)+(r.spectators?'<small>관전 '+r.spectators+'</small>':'')+'</td><td><span class="lobby-state '+(r.status==="waiting"?"waiting":"")+'">'+state+'</span></td><td><button class="lobby-enter" data-room-code="'+esc(r.code)+'">입장</button></td></tr>';
+  const roomClass=r.status==="playing"?"room-card-playing":"room-card-waiting";
+  return '<tr class="'+roomClass+'"><td class="room-title">'+esc(r.title||"새로운 방")+'<small>방장 '+esc(r.hostName||"방장")+' · '+esc(r.code)+'</small></td><td>'+esc(game)+'</td><td>'+(Number(r.players)||0)+'/'+(Number(r.maxPlayers)||10)+(r.spectators?'<small>관전 '+r.spectators+'</small>':'')+'</td><td><span class="lobby-state '+(r.status==="playing"?"playing":"waiting")+'">'+state+'</span></td><td><button class="lobby-enter" data-room-code="'+esc(r.code)+'">입장</button></td></tr>';
  }).join(""):'<tr><td colspan="5" class="lobby-empty">현재 공개 게임방이 없어. 첫 번째 방을 만들어 봐!</td></tr>';
  box.querySelectorAll("[data-room-code]").forEach(btn=>btn.addEventListener("click",()=>window.joinPublicRoom(btn.dataset.roomCode)));
 }
