@@ -142,6 +142,66 @@ body.x99-in-room{background:#ededed}body.x99-in-room>header{display:none}body.x9
 @media(max-width:390px){#roomEntry .lobby-table tbody{grid-template-columns:1fr}}
 
 
+
+/* Full-screen multiplayer lobby: visually independent from the X99 home page */
+body:has(#multi:not(.hidden)){background:#d8d8d8;color:#292929;overflow-x:hidden}
+body:has(#multi:not(.hidden))>header{display:none!important}
+body:has(#multi:not(.hidden))>main{width:100%;max-width:none;min-height:100vh;margin:0;padding:0 5px 5px}
+body:has(#multi:not(.hidden))>.footer,body:has(#multi:not(.hidden)) .footer{display:none!important}
+#multi{width:100%;max-width:none;margin:0;padding:0;background:#d8d8d8}
+#multi>.section-head{display:none!important}
+.kk-lobby-tabs{height:43px;display:flex;align-items:stretch;gap:2px;padding:0;background:#c9c9c9;border-bottom:1px solid #aaa;box-shadow:0 1px 2px #0001}
+.kk-lobby-tabs .kk-lobby-tab{min-width:92px;padding:10px 17px;border:0;border-radius:7px 7px 0 0;background:#ececec;color:#333;font-size:13px;font-weight:650}
+.kk-lobby-tabs .kk-lobby-tab.active{background:#f4aeb2;color:#713c3e}
+.kk-lobby-tabs .kk-lobby-tab:nth-child(2){background:#a8d9a6}.kk-lobby-tabs .kk-lobby-tab:nth-child(3){background:#b6cde7}
+.kk-lobby-tabs>span{flex:1}
+#roomEntry.lobby-shell{display:grid;grid-template-columns:245px minmax(0,1fr);grid-template-areas:"top top" "create tools" "join list" "status status" "joinmsg joinmsg";gap:0;min-height:calc(100vh - 43px);margin:0;border:0;border-radius:0;background:#dedede;box-shadow:none}
+#roomEntry .lobby-top{grid-area:top;display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#eeeeee;border-bottom:1px solid #c5c5c5}
+#roomEntry .lobby-top h3{margin:0;font-size:13px;color:#555}
+#roomEntry .lobby-top p{display:none}
+#roomEntry .lobby-top button{padding:5px 10px;background:#f8f8f8;border:1px solid #ccc;border-radius:4px;color:#555;font-size:11px}
+#roomEntry .lobby-create{grid-area:create;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:#e6e6e6;border-right:1px solid #c5c5c5;border-bottom:1px solid #c5c5c5}
+#roomEntry .lobby-create>div{display:flex;flex-direction:column;gap:4px}
+#roomEntry .lobby-create label,#roomEntry .lobby-code-row label{margin:0;color:#666;font-size:11px;font-weight:650}
+#roomEntry .lobby-create input,#roomEntry .lobby-create select,#roomEntry .lobby-code-row input{width:100%;min-width:0;padding:8px 9px;border:1px solid #c7c7c7;border-radius:4px;background:#fff;font-size:12px}
+#roomEntry .lobby-create button{width:100%;padding:9px;background:#e9a0a4;color:#663b3d;border:0;border-radius:4px;font-weight:750;font-size:12px}
+#roomEntry .lobby-tools{grid-area:tools;display:grid;grid-template-columns:minmax(0,1fr) 145px;gap:7px;padding:9px 10px 5px;background:#dedede;border:0}
+#roomEntry .lobby-tools input,#roomEntry .lobby-tools select{min-width:0;padding:8px 10px;border:1px solid #c7c7c7;border-radius:4px;background:#f8f8f8;font-size:12px}
+#roomEntry .lobby-table-wrap{grid-area:list;align-self:stretch;margin:0;padding:0 5px 10px;overflow:auto;background:#dedede}
+#roomEntry .lobby-table{width:100%;min-width:0;border-collapse:separate;border-spacing:5px 4px;font-size:12px}
+#roomEntry .lobby-table thead{display:none}
+#roomEntry .lobby-table tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#roomEntry .lobby-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "game count" "state enter";align-content:start;min-width:0;min-height:86px;padding:8px 10px;background:#f5b6b9;border:1px solid #e7a2a6;border-radius:10px;box-shadow:0 2px 2px #0002}
+#roomEntry .lobby-table td{min-width:0;padding:2px;border:0;text-align:left;color:#4b3435}
+#roomEntry .lobby-table td:nth-child(1){grid-area:title;font-size:13px;font-weight:800}
+#roomEntry .lobby-table td:nth-child(1) small{display:block;margin-top:3px;color:#79595a;font-size:10px;font-weight:400}
+#roomEntry .lobby-table td:nth-child(2){grid-area:game;font-size:10px}
+#roomEntry .lobby-table td:nth-child(3){grid-area:count;text-align:right;font-size:10px}
+#roomEntry .lobby-table td:nth-child(4){grid-area:state;font-size:10px}
+#roomEntry .lobby-table td:nth-child(5){grid-area:enter;text-align:right}
+#roomEntry .lobby-state{padding:2px 5px;border-radius:3px;background:#fff5f5;color:#805154;font-size:10px}
+#roomEntry .lobby-enter{padding:4px 9px;border:1px solid #df969a;border-radius:4px;background:#fff;color:#814448;font-size:10px}
+#roomEntry .lobby-empty{grid-column:1/-1!important;display:block!important;padding:34px!important;border-radius:8px;background:#f2f2f2!important;text-align:center!important;color:#888!important}
+#roomEntry .lobby-code-row{grid-area:join;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:#e6e6e6;border-right:1px solid #c5c5c5}
+#roomEntry .lobby-code-row>div{display:flex;flex-direction:column;gap:4px}
+#roomEntry .lobby-code-row button{padding:9px;border:0;border-radius:4px;background:#555;color:#fff;font-size:12px}
+#roomEntry .lobby-code-row select{width:100%;padding:8px;border:1px solid #c7c7c7;border-radius:4px;background:#fff;font-size:12px}
+#roomEntry #roomStatus{grid-area:status;padding:7px 11px;background:#cfcfcf;border-top:1px solid #bbb;color:#666;font-size:11px}
+#roomEntry #joinResult{grid-area:joinmsg;padding:5px 11px;background:#d8d8d8;color:#666;font-size:11px}
+@media(max-width:700px){
+ body:has(#multi:not(.hidden))>main{padding:0}
+ .kk-lobby-tabs{height:41px}
+ .kk-lobby-tabs .kk-lobby-tab{min-width:72px;padding:9px 10px;font-size:11px}
+ #roomEntry.lobby-shell{grid-template-columns:1fr;grid-template-areas:"top" "tools" "list" "create" "join" "status" "joinmsg";min-height:calc(100vh - 41px)}
+ #roomEntry .lobby-create{display:grid;grid-template-columns:1fr 1fr;border-right:0;border-bottom:1px solid #c5c5c5}
+ #roomEntry .lobby-create>div:first-child{grid-column:1/-1}
+ #roomEntry .lobby-code-row{display:grid;grid-template-columns:1fr 1fr;border-right:0}
+ #roomEntry .lobby-code-row button{grid-column:1/-1}
+ #roomEntry .lobby-table tbody{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #roomEntry .lobby-table-wrap{min-height:220px}
+}
+@media(max-width:390px){#roomEntry .lobby-table tbody{grid-template-columns:1fr}}
+
 /* X99 home: clean white-and-coral landing page */
 body:has(#home:not(.hidden)){background:#fff;color:#333}
 body:has(#home:not(.hidden))>header{max-width:1120px;margin:0 auto;padding:10px 18px;border:0;background:#fff;box-shadow:none;backdrop-filter:none}
