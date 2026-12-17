@@ -75,6 +75,31 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
 .modal table{width:100%;border-collapse:collapse;font-size:13px}.modal td,.modal th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 .modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 body.calm *,body.calm *::before{animation:none!important;transition:none!important}
+
+/* X99 room interface: Kkutu-inspired layout with original branding */
+body.x99-in-room{background:#ededed}body.x99-in-room>header{display:none}body.x99-in-room>main{max-width:none;padding:0 8px 12px}body.x99-in-room .footer{display:none}
+#multi:has(#roomPanel:not(.hidden))>.section-head{display:none}
+.kk-room-tabs{display:flex;align-items:stretch;gap:2px;min-height:43px;background:#d9d9d9;border-bottom:1px solid #bcbcbc;overflow-x:auto;white-space:nowrap}
+.kk-room-tabs .kk-tab{border:0;border-radius:0;background:#f2f2f2;color:#333;padding:10px 20px;font-size:13px;min-width:94px}
+.kk-room-tabs .kk-tab.active{background:#b9e3a8}.kk-room-tabs .kk-tab-leave{background:#f4a0a0}.kk-room-tab-spacer{flex:1}
+.kk-room-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;background:#f8f8f8;border-bottom:1px solid #ccc}
+.kk-room-titlebar small{color:#777;font-size:11px}.kk-room-titlebar h2{font-size:16px;margin:2px 0 0;color:#333}
+.kk-room-code{font-size:12px;color:#666;display:flex;align-items:center;gap:8px}.kk-room-code b{font-size:17px;letter-spacing:3px;color:#333}
+.kk-room-code button,.kk-select-game{padding:6px 11px;border-radius:4px;background:#fff;border:1px solid #bbb;color:#444;font-size:12px}
+.kk-room-stage{background:#ededed;min-height:300px;padding:10px 12px 14px;border-bottom:1px solid #c8c8c8}
+.kk-room-stage-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#444;margin-bottom:8px}.kk-room-stage-head span{color:#777}
+.kk-room-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,190px));gap:8px;min-height:130px;align-content:start}
+.kk-room-seats>span{display:block;background:#e1e1e1;border:1px solid #bdbdbd;border-radius:12px;min-height:118px;padding:12px;color:#333;box-shadow:0 1px 2px #0002}
+.kk-room-seats>span b{display:block;font-size:14px;margin-top:50px}.kk-room-seats>span small{display:block;font-size:11px;color:#777;margin-top:3px}.kk-room-seats .room-host-tag{font-style:normal;color:#c84a4a;font-weight:800}
+.kk-room-game-area{margin-top:14px;background:#f7f7f7;border:1px solid #d0d0d0;border-radius:5px;padding:12px}
+.kk-room-game-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.kk-room-game-head b{font-size:14px;color:#444}.kk-room-game-head small{display:block;font-size:11px;color:#888;margin-top:3px}
+.kk-room-game-area .grid{grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px}.kk-room-game-area .card{min-height:88px;padding:10px;border-radius:7px;box-shadow:none}.kk-room-game-area .card .emoji{display:none}.kk-room-game-area .card h3{margin:0 0 5px;font-size:13px}.kk-room-game-area .card small{font-size:11px}
+.kk-room-chat-area{background:#e5e5e5;padding:8px 12px 12px}.kk-room-chat-title{font-size:13px;font-weight:800;color:#444;margin-bottom:5px}
+.kk-room-chat-area .chat-log{height:120px;max-height:120px;margin:0 0 5px;border:0;border-radius:0;background:#f8f8f8}
+.kk-room-chat-area .room-chat-compose{display:flex;gap:6px}.kk-room-chat-area .room-chat-compose input{min-width:0;border:1px solid #bbb;border-radius:5px;padding:9px 11px}.kk-room-chat-area .room-chat-compose button{border-radius:4px;background:#777;color:white;padding:8px 18px}
+.kk-room-game-area #multiGame{margin:8px 0 0;border-radius:5px}
+@media(max-width:600px){.kk-room-tabs .kk-tab{min-width:auto;padding:10px 13px}.kk-room-titlebar{align-items:flex-start;flex-direction:column}.kk-room-seats{grid-template-columns:repeat(2,minmax(0,1fr))}.kk-room-game-area .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kk-room-chat-area .chat-log{height:145px;max-height:145px}}
+
 </style>
 </head>
 <body>
@@ -120,26 +145,19 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
   <div id="joinResult" class="lobby-foot"></div>
  </div>
  <div id="roomPanel" class="room-screen hidden">
-  <div class="room-topbar">
-   <div class="room-brand"><b>X99</b><span>GAME ROOM</span><strong id="roomTitleDisplay">게임방</strong></div>
-   <div class="room-top-actions"><span>방 코드 <b id="roomCode" class="room-code"></b></span><button class="room-light-btn" onclick="copyCode()">코드 복사</button><button class="room-exit-btn" onclick="leaveRoom()">나가기</button></div>
+  <nav class="kk-room-tabs" aria-label="방 메뉴">
+   <button class="kk-tab" onclick="showMulti()">로비</button><button class="kk-tab active">방 설정</button><button class="kk-tab" onclick="x99ChooseGame()">게임 선택</button><button class="kk-tab" onclick="copyCode()">초대 코드</button><span class="kk-room-tab-spacer"></span><button class="kk-tab kk-tab-leave" onclick="leaveRoom()">나가기</button>
+  </nav>
+  <div class="kk-room-titlebar"><div><small>게임방</small><h2 id="roomTitleDisplay">게임방</h2></div><div class="kk-room-code">방 코드 <b id="roomCode" class="room-code"></b><button onclick="copyCode()">복사</button></div></div>
+  <div class="kk-room-stage">
+   <div class="kk-room-stage-head"><b>참가자</b><span id="roomPlayerCount"></span></div>
+   <div class="kk-room-seats" id="roomRoster"><span>참가자를 불러오는 중...</span></div>
+   <div class="kk-room-game-area">
+    <div class="kk-room-game-head"><div><b>게임 선택</b><small id="roomInfo" class="room-info">방 정보를 불러오는 중...</small></div><button class="kk-select-game" onclick="x99ChooseGame()">게임 변경</button></div>
+    <div id="roomGamePicker"><div class="grid" id="multiGrid"></div></div><div id="multiGame" class="panel hidden"></div>
+   </div>
   </div>
-  <div class="room-layout">
-   <aside class="room-sidebar">
-    <div class="room-side-card"><div class="room-side-heading">방 정보</div><p id="roomInfo" class="room-info" aria-live="polite">방 정보를 불러오는 중...</p></div>
-    <div class="room-side-card"><div class="room-side-heading">참가자 <span id="roomPlayerCount"></span></div><div class="room-roster" id="roomRoster"></div></div>
-   </aside>
-   <section class="room-center">
-    <div class="room-center-heading"><div><b>게임 공간</b><small>방장이 게임을 고르면 다 같이 시작해!</small></div><button class="room-light-btn" onclick="x99ChooseGame()">게임 선택</button></div>
-    <div id="roomGamePicker"><h3 class="room-subheading">게임 선택</h3><div class="grid" id="multiGrid"></div></div>
-    <div id="multiGame" class="panel hidden"></div>
-   </section>
-   <aside class="room-chat">
-    <div class="room-chat-heading">실시간 채팅</div>
-    <div class="chat-log" id="x99ChatLog"><span class="notice">채팅을 시작해 봐.</span></div>
-    <div class="room-chat-compose"><input id="x99ChatInput" maxlength="120" placeholder="메시지 입력" onkeydown="if(event.key==='Enter')sendX99Chat()"><button onclick="sendX99Chat()">전송</button></div>
-   </aside>
-  </div>
+  <div class="kk-room-chat-area"><div class="kk-room-chat-title">채팅</div><div class="chat-log" id="x99ChatLog"><span class="notice">채팅을 시작해 봐.</span></div><div class="room-chat-compose"><input id="x99ChatInput" maxlength="120" placeholder="메시지 입력" onkeydown="if(event.key==='Enter')sendX99Chat()"><button onclick="sendX99Chat()">전송</button></div></div>
  </div>
 </section>
 <div class="footer">X99 · MINI GAME COLLECTION</div>
