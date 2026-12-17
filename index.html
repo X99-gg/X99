@@ -141,6 +141,26 @@ body.x99-in-room{background:#ededed}body.x99-in-room>header{display:none}body.x9
 }
 @media(max-width:390px){#roomEntry .lobby-table tbody{grid-template-columns:1fr}}
 
+
+/* X99 home: clean white-and-coral landing page */
+body:has(#home:not(.hidden)){background:#fff;color:#333}
+body:has(#home:not(.hidden))>header{max-width:1120px;margin:0 auto;padding:10px 18px;border:0;background:#fff;box-shadow:none;backdrop-filter:none}
+body:has(#home:not(.hidden)) .logo{font-size:25px;color:#333;letter-spacing:-1.5px}
+body:has(#home:not(.hidden)) main{max-width:1120px;padding:24px 18px 50px}
+#home .hero{min-height:360px;border:0;border-radius:0;background:linear-gradient(90deg,#fff 0%,#ffffffed 35%,#ffffff22 100%),url('X99-wallpaper.png') center/cover no-repeat;padding:45px 34px;box-shadow:none}
+#home .hero h1{font-size:clamp(48px,8vw,76px);color:#d94b56;letter-spacing:-3px}
+#home .hero p{font-size:18px;color:#6e6262;line-height:1.65}
+#home .hero-actions button{border-radius:5px;min-width:145px;padding:12px 20px}
+#home .hero-actions .primary{background:#e66b73;color:#fff}
+#home .hero-actions .cyan{background:#f7eeee;color:#a54b51;border:1px solid #efc8ca}
+#home .stats{margin:14px 0 26px;gap:7px}
+#home .pill{border:0;border-radius:3px;background:#f7f3f3;color:#786969}
+#home .section-head{border-bottom:1px solid #eee;padding-bottom:9px;margin-top:28px}
+#home .section-head h2{font-size:19px;color:#444}
+#home .section-head p{font-size:12px;color:#999}
+#home #featured .card{border-radius:6px;box-shadow:none;border-color:#eee}
+@media(max-width:600px){#home .hero{min-height:320px;padding:28px 20px;background-position:58% center}#home .hero p{font-size:15px}#home .hero-actions button{min-width:0;flex:1}}
+
 </style>
 </head>
 <body>
