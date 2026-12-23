@@ -38,6 +38,7 @@ const db = new Pool({
 // 기존 Neon 데이터는 유지하고 방 제목/공개 설정 컬럼만 추가
 await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS room_title TEXT NOT NULL DEFAULT '새로운 방'");
 await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'");
+await db.query("ALTER TABLE rooms ADD COLUMN IF NOT EXISTS password_hash TEXT");
 
 // 이용자 단어 제안: 기존 테이블과 데이터는 건드리지 않고 새 테이블만 추가
 await db.query(`
@@ -101,15 +102,16 @@ async function getRoom(code, client = db) {
 
 async function publishLobby() {
   const result = await db.query(
-    `SELECT code, room_title, visibility, host_uid, players, spectators,
-            status, selected_game, max_players, created_at
+    `SELECT code, room_title, host_uid, players, spectators,
+            status, selected_game, max_players, created_at, password_hash
      FROM rooms
-     WHERE visibility = 'public' AND status IN ('waiting', 'playing')
+     WHERE status IN ('waiting', 'playing')
      ORDER BY created_at DESC
      LIMIT 100`
   );
   const rooms = result.rows.map(row => ({
     code: row.code,
+    passwordRequired: Boolean(row.password_hash),
     title: row.room_title || "새로운 방",
     hostName: (row.players || []).find(p => p.uid === row.host_uid)?.name || "방장",
     game: row.selected_game === null ? null : Number(row.selected_game),
@@ -152,8 +154,8 @@ app.get("/health", async (req, res) => {
 
 // 방 생성
 app.post("/api/rooms", async (req, res) => {
-  const { uid, name, title = "새로운 방", visibility = "public" } = req.body || {};
-  if (typeof uid !== "string" || !uid || typeof name !== "string" || !name.trim() || !["public", "private"].includes(visibility)) {
+  const { uid, name, title = "새로운 방", password = "" } = req.body || {};
+  if (typeof uid !== "string" || !uid || typeof name !== "string" || !name.trim() || typeof password !== "string" || password.length > 32) {
     return res.status(400).json({ error: "INVALID_USER" });
   }
 
@@ -168,6 +170,7 @@ app.post("/api/rooms", async (req, res) => {
     await client.query("BEGIN");
     inTransaction = true;
 
+    const passwordHash = password ? (() => { const salt = crypto.randomBytes(16); const hash = crypto.scryptSync(password, salt, 64); return salt.toString("hex") + ":" + hash.toString("hex"); })() : null;
     let code = null;
     for (let i = 0; i < 12; i++) {
       const candidate = String(Math.floor(100000 + Math.random() * 900000));
@@ -192,9 +195,9 @@ app.post("/api/rooms", async (req, res) => {
       `INSERT INTO rooms
        (code, host_uid, players, spectators, status,
         selected_game, game_state, max_players,
-        created_at, last_active_at, expires_at, room_title, visibility)
+        created_at, last_active_at, expires_at, room_title, visibility, password_hash)
        VALUES ($1, $2, $3::jsonb, '[]'::jsonb, 'waiting',
-               NULL, 'null'::jsonb, $4, NOW(), NOW(), $5, $6, $7)`,
+               NULL, 'null'::jsonb, $4, NOW(), NOW(), $5, $6, 'public', $7)`,
       [
         code,
         uid.slice(0, 100),
@@ -202,7 +205,7 @@ app.post("/api/rooms", async (req, res) => {
         MAX_PLAYERS,
         new Date(now() + IDLE_TTL),
         String(title).trim().slice(0, 40) || "새로운 방",
-        visibility
+        passwordHash
       ]
     );
 
@@ -252,6 +255,14 @@ app.post("/api/rooms/:code/join", async (req, res) => {
     if (!result.rowCount) throw new Error("ROOM_NOT_FOUND");
 
     const room = roomShape(result.rows[0]);
+    const storedHash = result.rows[0].password_hash;
+    if (storedHash) {
+      const [saltHex, hashHex] = String(storedHash).split(":");
+      const supplied = typeof req.body.password === "string" ? req.body.password : "";
+      const expected = Buffer.from(hashHex || "", "hex");
+      const actual = crypto.scryptSync(supplied, Buffer.from(saltHex || "", "hex"), 64);
+      if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) throw new Error("INVALID_PASSWORD");
+    }
     if (room.memberUids.includes(uid)) {
       await client.query("COMMIT");
       return res.json({ room });
@@ -294,7 +305,7 @@ app.post("/api/rooms/:code/join", async (req, res) => {
     res.json({ room: updated });
   } catch (error) {
     await client.query("ROLLBACK");
-    res.status(400).json({ error: error.message });
+    res.status(error.message === "INVALID_PASSWORD" ? 403 : 400).json({ error: error.message });
   } finally {
     client.release();
   }
