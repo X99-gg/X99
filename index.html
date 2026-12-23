@@ -266,25 +266,20 @@ body:has(#home:not(.hidden)) main{max-width:1120px;padding:24px 18px 50px}
   <div class="lobby-create">
    <div><label>방 제목</label><input id="roomTitle" maxlength="40" placeholder="예: 끝말잇기 한 판!"></div>
    <div><label>닉네임</label><input id="hostName" maxlength="12" placeholder="내 닉네임"></div>
-   <div><label>공개 설정</label><select id="roomVisibility"><option value="public">공개방</option><option value="private">비공개방</option></select></div>
+   <div><label>비밀번호 <span class="muted">(선택)</span></label><input id="roomPassword" type="password" maxlength="32" placeholder="비밀번호 없이 만들기"></div>
    <div><button id="createRoomButton" onclick="createRoom()">방 만들기</button></div>
   </div>
   <div class="lobby-tools"><input id="roomSearch" placeholder="방 제목 또는 게임 검색" oninput="x99FilterRoomList()"><select id="roomFilter" onchange="x99FilterRoomList()"><option value="all">모든 게임방</option><option value="waiting">대기 중</option><option value="playing">게임 중</option></select></div>
   <div class="lobby-table-wrap"><table class="lobby-table"><thead><tr><th style="width:55%">방 제목</th><th>게임</th><th>인원</th><th>상태</th><th></th></tr></thead><tbody id="publicRoomRows"><tr><td colspan="5" class="lobby-empty">방 목록을 가져오는 중...</td></tr></tbody></table></div>
   <div class="lobby-foot" id="roomStatus" aria-live="polite">서버에 연결하는 중...</div>
-  <div class="lobby-code-row">
-   <div><label>닉네임</label><input id="joinName" maxlength="12" placeholder="내 닉네임"></div>
-   <div><label>비공개방 코드</label><input id="joinCode" maxlength="6" inputmode="numeric" placeholder="6자리 숫자"></div>
-   <div><button onclick="joinRoom()">비공개방 입장</button></div>
-   <select id="joinRole" style="grid-column:1/-1"><option value="player">플레이어로 입장</option><option value="spectator">관전자로 입장</option></select>
-  </div>
+  <div class="lobby-code-row"><div><label>닉네임</label><input id="joinName" maxlength="12" placeholder="내 닉네임"></div><select id="joinRole"><option value="player">플레이어로 입장</option><option value="spectator">관전자로 입장</option></select></div>
   <div id="joinResult" class="lobby-foot"></div>
  </div>
  <div id="roomPanel" class="room-screen hidden">
   <nav class="kk-room-tabs" aria-label="방 메뉴">
-   <button class="kk-tab" onclick="showMulti()">로비</button><button class="kk-tab active">방 설정</button><button class="kk-tab" onclick="x99ChooseGame()">게임 선택</button><button class="kk-tab" onclick="copyCode()">초대 코드</button><span class="kk-room-tab-spacer"></span><button class="kk-tab kk-tab-leave" onclick="leaveRoom()">나가기</button>
+   <button class="kk-tab" onclick="showMulti()">로비</button><button class="kk-tab active">방 설정</button><button class="kk-tab" onclick="x99ChooseGame()">게임 선택</button><span class="kk-room-tab-spacer"></span><button class="kk-tab kk-tab-leave" onclick="leaveRoom()">나가기</button>
   </nav>
-  <div class="kk-room-titlebar"><div><small>게임방</small><h2 id="roomTitleDisplay">게임방</h2></div><div class="kk-room-title-meta"><span id="roomGameMode" class="kk-game-mode hidden"></span><div class="kk-room-code" id="roomCodeWrap">방 코드 <b id="roomCode" class="room-code"></b><button onclick="copyCode()">복사</button></div></div></div>
+  <div class="kk-room-titlebar"><div><small>게임방</small><h2 id="roomTitleDisplay">게임방</h2></div><div class="kk-room-title-meta"><span id="roomGameMode" class="kk-game-mode hidden"></span></div></div>
   <div class="kk-room-stage">
    <div class="kk-room-stage-head"><b>참가자</b><span id="roomPlayerCount"></span></div>
    <div class="kk-room-seats" id="roomRoster"><span>참가자를 불러오는 중...</span></div>
@@ -1420,11 +1415,6 @@ Object.assign(MULTI_INFO, {
   42: ['사라진 물건이 뭔지 기억해서 맞혀 봐!', '4라운드'],
   45: ['요리와 음식 상식 퀴즈!', '8문제 · 문제당 14초']
 });
-function copyCode(){
- const code=(window.X99.code||document.getElementById('roomCode').textContent).trim();
- if(!code)return;
- navigator.clipboard?.writeText(code).then(()=>alert('방 코드를 복사했어!')).catch(()=>alert('방 코드: '+code));
-}
 function renderX99MultiGame(i){
  const box=document.getElementById('multiGame');
  box.classList.remove('hidden');
@@ -1677,7 +1667,7 @@ function renderPublicRooms(){
   const game=Number.isInteger(r.game)?gname(r.game):"게임 선택 전";
   const state=r.status==="playing"?"게임 중":"대기 중";
   const roomClass=r.status==="playing"?"room-card-playing":"room-card-waiting";
-  return '<tr class="'+roomClass+'"><td class="room-title">'+esc(r.title||"새로운 방")+'<small>방장 '+esc(r.hostName||"방장")+' · '+esc(r.code)+'</small></td><td>'+esc(game)+'</td><td>'+(Number(r.players)||0)+'/'+(Number(r.maxPlayers)||10)+(r.spectators?'<small>관전 '+r.spectators+'</small>':'')+'</td><td><span class="lobby-state '+(r.status==="playing"?"playing":"waiting")+'">'+state+'</span></td><td><button class="lobby-enter" data-room-code="'+esc(r.code)+'">입장</button></td></tr>';
+  return '<tr class="'+roomClass+'"><td class="room-title">'+esc(r.title||"새로운 방")+'<small>방장 '+esc(r.hostName||"방장")+(r.passwordRequired?' · 비밀번호 있음':'')+'</small></td><td>'+esc(game)+'</td><td>'+(Number(r.players)||0)+'/'+(Number(r.maxPlayers)||10)+(r.spectators?'<small>관전 '+r.spectators+'</small>':'')+'</td><td><span class="lobby-state '+(r.status==="playing"?"playing":"waiting")+'">'+state+'</span></td><td><button class="lobby-enter" data-room-code="'+esc(r.code)+'">입장</button></td></tr>';
  }).join(""):'<tr><td colspan="5" class="lobby-empty">현재 공개 게임방이 없어. 첫 번째 방을 만들어 봐!</td></tr>';
  box.querySelectorAll("[data-room-code]").forEach(btn=>btn.addEventListener("click",()=>window.joinPublicRoom(btn.dataset.roomCode)));
 }
@@ -1687,14 +1677,17 @@ window.x99RefreshRoomList=async function(){try{const d=await api("/api/rooms");p
 window.joinPublicRoom=async function(code){
  const output=$("joinResult"),name=($("joinName").value.trim()||$("hostName").value.trim()||"참가자").slice(0,12);
  if(S.code)return;
- try{await post("/api/rooms/"+encodeURIComponent(code)+"/join",{uid:S.uid,name,role:$("joinRole")?.value||"player"});enterRoom(code);}
- catch(e){if(output)output.textContent=e.message==="ROOM_FULL"?"이 방은 가득 찼어.":"방에 입장하지 못했어: "+e.message;}
+ const target=publicRooms.find(r=>String(r.code)===String(code));
+ const password=target?.passwordRequired?prompt("이 방의 비밀번호를 입력해 줘.")||"":"";
+ if(target?.passwordRequired&&!password)return;
+ try{await post("/api/rooms/"+encodeURIComponent(code)+"/join",{uid:S.uid,name,role:$("joinRole")?.value||"player",password});enterRoom(code);}
+ catch(e){if(output)output.textContent=e.message==="ROOM_FULL"?"이 방은 가득 찼어.":e.message==="INVALID_PASSWORD"?"비밀번호가 맞지 않아.":"방에 입장하지 못했어: "+e.message;}
 };
 function renderChat(){const log=$("x99ChatLog");if(!log)return;const stick=log.scrollTop+log.clientHeight>=log.scrollHeight-30;log.innerHTML=chatMessages.length?chatMessages.map(m=>`<div class="chat-line"><b>${esc(m.name)}:</b> ${esc(m.text)}</div>`).join(""):'<span class="notice">첫 메시지를 남겨 봐!</span>';if(stick)log.scrollTop=log.scrollHeight;}
 function watchRoom(code){if(unsubRoom)unsubRoom();socket.emit("room:watch",{code,uid:S.uid});unsubRoom=()=>socket.emit("room:unwatch",code);}
 async function watchChat(code){if(unsubChat)unsubChat();try{const d=await api(`/api/rooms/${code}/messages`);chatMessages=d.messages||[];renderChat();}catch(e){console.warn("채팅 불러오기 실패",e)}unsubChat=()=>{chatMessages=[]};}
 function enterRoom(code){S.code=code;document.getElementById("multi").classList.remove("hidden");document.getElementById("roomEntry")?.classList.add("hidden");document.getElementById("roomPanel")?.classList.remove("hidden");document.body.classList.add("x99-in-room");watchRoom(code);watchChat(code);}
-window.createRoom=async function(){const status=$("roomStatus"),button=$("createRoomButton"),name=($("hostName").value.trim()||"방장").slice(0,12),title=($("roomTitle").value.trim()||"새로운 방").slice(0,40),visibility=$("roomVisibility")?.value||"public";if(S.code)return;if(button)button.disabled=true;if(status)status.textContent="서버에 연결하고 있어...";try{const d=await post("/api/rooms",{uid:S.uid,name,title,visibility});enterRoom(d.code)}catch(e){showFirebaseError(e,status)}finally{if(button)button.disabled=false}};
+window.createRoom=async function(){const status=$("roomStatus"),button=$("createRoomButton"),name=($("hostName").value.trim()||"방장").slice(0,12),title=($("roomTitle").value.trim()||"새로운 방").slice(0,40),password=$("roomPassword")?.value||"";if(S.code)return;if(password.length>32){if(status)status.textContent="비밀번호는 32자 이내로 입력해 줘.";return}if(button)button.disabled=true;if(status)status.textContent="서버에 연결하고 있어...";try{const d=await post("/api/rooms",{uid:S.uid,name,title,password});enterRoom(d.code);if($("roomPassword"))$("roomPassword").value="";}catch(e){showFirebaseError(e,status)}finally{if(button)button.disabled=false}};
 window.joinRoom=async function(){const code=$("joinCode").value.trim(),output=$("joinResult"),name=($("joinName").value.trim()||"참가자").slice(0,12);if(S.code)return;if(!/^\d{6}$/.test(code)){output.textContent="6자리 숫자 코드를 입력해 줘.";return}output.textContent="방을 찾고 있어...";try{const role=$("joinRole")?.value||"player";await post(`/api/rooms/${code}/join`,{uid:S.uid,name,role});output.textContent="방에 참가했어! 실시간 참가자 정보를 불러오는 중...";enterRoom(code)}catch(e){if(e.message==="ROOM_NOT_FOUND")output.textContent="그 방 코드를 찾을 수 없어. 코드를 다시 확인해 줘.";else if(e.message==="ROOM_FULL")output.textContent="이 방은 플레이어 10명으로 가득 찼어. 관전자로 입장할 수 있어.";else showFirebaseError(e,output)}};
 
 /* ---------- 턴/종료 공통 로직 ---------- */
