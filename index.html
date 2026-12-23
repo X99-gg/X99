@@ -1424,7 +1424,7 @@ function renderX99MultiGame(i){
  }else if(!window.X99.code){
   box.innerHTML=`${title}<p>${info[0]}</p><p class="notice">먼저 위에서 방을 만들거나 참가해 줘. 방에서 방장이 게임을 고르면 모두 같은 화면으로 이동해!</p>`;
  }else{
-  box.innerHTML=`<div class="mgbar"><b>방 코드 ${window.X99.code}</b><button class="ghost" onclick="x99LeaveFull()">↩ 방으로 돌아가기</button></div>${title}<p>${info[0]}</p><div class="gamebox" id="mgBody"></div><div class="gamebox" id="mgLocal" style="display:none"></div><div class="result" id="mgMsg" aria-live="polite"></div><p class="notice">${info[1]}</p>`;
+  box.innerHTML=`<div class="mgbar"><b>X99 온라인 대전</b><button class="ghost" onclick="x99LeaveFull()">↩ 방으로 돌아가기</button></div>${title}<p>${info[0]}</p><div class="gamebox" id="mgBody"></div><div class="gamebox" id="mgLocal" style="display:none"></div><div class="result" id="mgMsg" aria-live="polite"></div><p class="notice">${info[1]}</p>`;
   if(window.x99Render)window.x99Render();
  }
  if(!box.classList.contains('gamefull'))box.scrollIntoView({behavior:'smooth',block:'center'});
@@ -1688,7 +1688,7 @@ function watchRoom(code){if(unsubRoom)unsubRoom();socket.emit("room:watch",{code
 async function watchChat(code){if(unsubChat)unsubChat();try{const d=await api(`/api/rooms/${code}/messages`);chatMessages=d.messages||[];renderChat();}catch(e){console.warn("채팅 불러오기 실패",e)}unsubChat=()=>{chatMessages=[]};}
 function enterRoom(code){S.code=code;document.getElementById("multi").classList.remove("hidden");document.getElementById("roomEntry")?.classList.add("hidden");document.getElementById("roomPanel")?.classList.remove("hidden");document.body.classList.add("x99-in-room");watchRoom(code);watchChat(code);}
 window.createRoom=async function(){const status=$("roomStatus"),button=$("createRoomButton"),name=($("hostName").value.trim()||"방장").slice(0,12),title=($("roomTitle").value.trim()||"새로운 방").slice(0,40),password=$("roomPassword")?.value||"";if(S.code)return;if(password.length>32){if(status)status.textContent="비밀번호는 32자 이내로 입력해 줘.";return}if(button)button.disabled=true;if(status)status.textContent="서버에 연결하고 있어...";try{const d=await post("/api/rooms",{uid:S.uid,name,title,password});enterRoom(d.code);if($("roomPassword"))$("roomPassword").value="";}catch(e){showFirebaseError(e,status)}finally{if(button)button.disabled=false}};
-window.joinRoom=async function(){const code=$("joinCode").value.trim(),output=$("joinResult"),name=($("joinName").value.trim()||"참가자").slice(0,12);if(S.code)return;if(!/^\d{6}$/.test(code)){output.textContent="6자리 숫자 코드를 입력해 줘.";return}output.textContent="방을 찾고 있어...";try{const role=$("joinRole")?.value||"player";await post(`/api/rooms/${code}/join`,{uid:S.uid,name,role});output.textContent="방에 참가했어! 실시간 참가자 정보를 불러오는 중...";enterRoom(code)}catch(e){if(e.message==="ROOM_NOT_FOUND")output.textContent="그 방 코드를 찾을 수 없어. 코드를 다시 확인해 줘.";else if(e.message==="ROOM_FULL")output.textContent="이 방은 플레이어 10명으로 가득 찼어. 관전자로 입장할 수 있어.";else showFirebaseError(e,output)}};
+window.joinRoom=window.joinPublicRoom;
 
 /* ---------- 턴/종료 공통 로직 ---------- */
 function nextTurnUid(players, out, fromUid) {
