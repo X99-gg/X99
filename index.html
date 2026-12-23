@@ -234,6 +234,7 @@ body:has(#home:not(.hidden)) main{max-width:1120px;padding:24px 18px 50px}
 
 </style>
 <style>.x99-mascot-hero{position:relative;min-height:220px;padding-right:clamp(130px,26vw,280px)}.x99-home-mascot{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:clamp(110px,22vw,230px);height:auto;object-fit:contain;pointer-events:none}.x99-home-mascot[hidden]{display:none}@media(max-width:560px){.x99-mascot-hero{padding-right:20px;padding-bottom:135px}.x99-home-mascot{top:auto;bottom:8px;right:12px;transform:none;width:125px}}</style>
+<style>.x99-word-mascot{position:relative;width:min(220px,65%);margin:12px auto}.x99-word-mascot img{display:block;width:100%;height:auto}.x99-mouth-word{position:absolute;left:36%;top:54%;transform:translate(-50%,-50%);max-width:70%;padding:4px 9px;border:2px solid #382c4a;border-radius:10px;background:#fff;color:#30233f;font-size:clamp(12px,3vw,18px);font-weight:800;overflow-wrap:anywhere;text-align:center;pointer-events:none}</style>
 </head>
 <body>
 <header><div class="logo" onclick="x99LogoTap()" style="user-select:none;-webkit-user-select:none;cursor:default">X99</div><div class="hdr-right"><span class="coin-pill" id="coinPill" title="혼자 하기를 하면 코인을 얻어">🪙 0</span><button class="ghost gear" onclick="openSettings()" title="설정" aria-label="설정">⚙️</button><button class="ghost" onclick="showHome()">홈</button></div></header>
@@ -2228,7 +2229,7 @@ function renderWordchain(room, fixedChosung) {
   if (g.mode === "chosung") hint = `초성이 “${esc(g.prompt)}”인 단어를 입력해!`;
   else if (g.mode === "speed") hint = "아무 한글 단어나 입력해! 이미 나온 단어는 안 돼.";
   else hint = last ? `다음 단어는 “${allowedStarts(last.word.slice(-1)).map(esc).join("” 또는 “")}”(으)로 시작해야 해.` : "첫 단어는 자유롭게 입력해!";
-  return `<h3>${WC_MODES[g.mode] || WC_MODES.classic}</h3>${html}${prompt}<div class="wordchain-list">${wordHtml}</div>${pills(room, g)}<p class="notice">${hint}</p>${isPlayer ? `<div class="row"><input id="x99WordInput" maxlength="12" placeholder="단어 입력" ${myTurn ? "" : "disabled"}><button class="primary" onclick="x99Do('word')" ${myTurn ? "" : "disabled"}>입력!</button></div>` : '<p class="spectator-note">👀 관전 중이야. 단어 입력은 할 수 없어.</p>'}${endBtn(room)}`;
+  return `<h3>${WC_MODES[g.mode] || WC_MODES.classic}</h3>${html}${prompt}<div class="x99-word-mascot"><img src="./mascot.png" alt="도롱뇽"><span class="x99-mouth-word" id="x99MouthWord">${last ? esc(last.word) : "첫 단어!"}</span></div><div class="wordchain-list">${wordHtml}</div>${pills(room, g)}<p class="notice">${hint}</p>${isPlayer ? `<div class="row"><input id="x99WordInput" maxlength="12" placeholder="단어 입력" ${myTurn ? "" : "disabled"}><button class="primary" onclick="x99Do('word')" ${myTurn ? "" : "disabled"}>입력!</button></div>` : '<p class="spectator-note">👀 관전 중이야. 단어 입력은 할 수 없어.</p>'}${endBtn(room)}`;
 }
 
 function renderBaseball(room) {
