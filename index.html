@@ -47,7 +47,7 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
 .x99-shop-heading small{font-size:12px;color:#888;margin-top:4px}
 .x99-shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;padding:10px 16px 18px}
 .x99-shop-item{display:flex;flex-direction:column;align-items:stretch;gap:9px;text-align:left;background:#fff;border:1px solid #ddd;border-radius:7px;padding:13px;min-height:145px}
-.x99-shop-item .x99-shop-icon{font-size:25px}
+.x99-shop-number{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:5px;background:#f0f0f0;color:#555;font-weight:800;font-size:13px}
 .x99-shop-item b{font-size:14px;color:#333}
 .x99-shop-item small{font-size:12px;color:#888}
 .x99-shop-item button{margin-top:auto;background:#d94b4b;color:#fff;padding:8px}
@@ -405,7 +405,7 @@ window.x99RenderShop=function(){
  if(count)count.textContent=owned+'/'+ready.length+'개 해금';
  grid.innerHTML=ready.map(({item,i})=>{
   const has=isUnlocked(i);
-  return '<div class="x99-shop-item '+(has?'owned':'')+'"><span class="x99-shop-icon">'+item[0]+'</span><b>'+String(i+1).padStart(2,'0')+'. '+item[1]+'</b><small>'+(has?'이미 해금한 게임':'해금 가격 · '+UNLOCK_COST+' 코인')+'</small><button '+(has?'disabled':'')+' onclick="x99ShopBuy('+i+')">'+(has?'해금 완료':'3 코인으로 해금')+'</button></div>';
+  return '<div class="x99-shop-item '+(has?'owned':'')+'"><span class="x99-shop-number">'+String(i+1).padStart(2,'0')+'</span><b>'+item[1]+'</b><small>'+(has?'이미 해금한 게임':'해금 가격 · '+UNLOCK_COST+' 코인')+'</small><button '+(has?'disabled':'')+' onclick="x99ShopBuy('+i+')">'+(has?'해금 완료':'3 코인으로 해금')+'</button></div>';
  }).join('');
 };
 window.x99ShopBuy=async function(i){
