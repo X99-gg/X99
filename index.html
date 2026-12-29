@@ -35,7 +35,26 @@ input{width:100%;background:#fff;border:1px solid #d7dfeb;border-radius:9px;colo
 .coin-pill{background:#fff8e1;border:1px solid #f3dd9a;color:#8a6200;padding:8px 13px;border-radius:9px;font-weight:800;font-size:14px}
 .hdr-right{display:flex;gap:10px;align-items:center}
 .card.locked{background:#f7f8fb;border-style:dashed}.card.locked small{color:#a06a00;font-weight:800}
- /* 끄투 스타일 공개 게임방 로비 */
+ .x99-shop-shell{margin-top:14px}
+.x99-shop-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:16px;background:#fafafa;border-bottom:1px solid #eee}
+.x99-shop-summary>div{background:#fff;border:1px solid #e7e7e7;border-radius:7px;padding:13px}
+.x99-shop-summary small,.x99-shop-summary b{display:block}
+.x99-shop-summary small{color:#888;font-size:12px;margin-bottom:5px}
+.x99-shop-summary b{color:#333;font-size:15px}
+.x99-shop-heading{display:flex;justify-content:space-between;align-items:center;padding:17px 16px 10px}
+.x99-shop-heading b,.x99-shop-heading small{display:block}
+.x99-shop-heading b{font-size:16px;color:#333}
+.x99-shop-heading small{font-size:12px;color:#888;margin-top:4px}
+.x99-shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;padding:10px 16px 18px}
+.x99-shop-item{display:flex;flex-direction:column;align-items:stretch;gap:9px;text-align:left;background:#fff;border:1px solid #ddd;border-radius:7px;padding:13px;min-height:145px}
+.x99-shop-item .x99-shop-icon{font-size:25px}
+.x99-shop-item b{font-size:14px;color:#333}
+.x99-shop-item small{font-size:12px;color:#888}
+.x99-shop-item button{margin-top:auto;background:#d94b4b;color:#fff;padding:8px}
+.x99-shop-item.owned{background:#f7faf6;border-color:#cbdcc6}
+.x99-shop-item.owned button{background:#e6eee3;color:#45613f}
+@media(max-width:620px){.x99-shop-summary{grid-template-columns:1fr}.x99-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.x99-shop-item{min-height:150px}}
+/* 끄투 스타일 공개 게임방 로비 */
  #multi .section-head h2{color:#242424}
  .lobby-shell{background:#fff;border:1px solid #e6e6e6;border-radius:8px;overflow:hidden;margin-top:14px}
  .lobby-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#fff;border-bottom:2px solid #d94b4b}
@@ -246,6 +265,7 @@ body:has(#home:not(.hidden)) main{max-width:1120px;padding:24px 18px 50px}
   <div class="hero-actions">
    <button class="primary" onclick="showSolo()">혼자 하기</button>
    <button class="cyan" onclick="showMulti()">친구와 함께하기</button>
+   <button class="ghost" onclick="showShop()">상점</button>
   </div>
  </div>
  <div class="stats"><span class="pill">총 99개 게임</span><span class="pill">혼자 하기 50개</span><span class="pill">친구와 함께하기 49개</span></div>
@@ -257,9 +277,21 @@ body:has(#home:not(.hidden)) main{max-width:1120px;padding:24px 18px 50px}
  <div class="grid" id="soloGrid"></div>
  <div id="soloGame" class="panel hidden"></div>
 </section>
+<section id="shop" class="hidden">
+ <nav class="kk-lobby-tabs" aria-label="상점 메뉴">
+  <button class="kk-lobby-tab" onclick="showHome()">홈</button><button class="kk-lobby-tab" onclick="showSolo()">혼자 하기</button><button class="kk-lobby-tab" onclick="showMulti()">게임방</button>
+  <span></span><span class="coin-pill" id="shopCoinPill">코인 확인 중</span>
+ </nav>
+ <div class="lobby-shell x99-shop-shell">
+  <div class="lobby-top"><div><h3>X99 상점</h3><p>혼자 하기에서 모은 코인으로 친구와 함께하기 게임을 해금해 보자.</p></div></div>
+  <div class="x99-shop-summary"><div><small>내 보유 코인</small><b id="shopCoinBalance">확인 중</b></div><div><small>게임 해금 가격</small><b>3 코인</b></div><div><small>코인 얻는 방법</small><b>혼자 하기 플레이</b></div></div>
+  <div class="x99-shop-heading"><div><b>친구와 함께하기 게임</b><small>해금한 게임은 계속 이용할 수 있어.</small></div><span id="shopUnlockedCount"></span></div>
+  <div class="x99-shop-grid" id="shopGrid"></div><div class="lobby-foot" id="shopMessage">게임을 선택해 해금할 수 있어.</div>
+ </div>
+</section>
 <section id="multi" class="hidden">
  <nav class="kk-lobby-tabs" aria-label="게임 메뉴">
-  <button class="kk-lobby-tab active">게임방</button><button class="kk-lobby-tab" onclick="showSolo()">혼자 하기</button><button class="kk-lobby-tab" onclick="showHome()">홈</button><span></span><button class="kk-lobby-tab" onclick="x99RefreshRoomList()">새로고침</button>
+  <button class="kk-lobby-tab active">게임방</button><button class="kk-lobby-tab" onclick="showSolo()">혼자 하기</button><button class="kk-lobby-tab" onclick="showHome()">홈</button><button class="kk-lobby-tab" onclick="showShop()">상점</button><span></span><button class="kk-lobby-tab" onclick="x99RefreshRoomList()">새로고침</button>
  </nav>
  <div id="roomEntry" class="lobby-shell">
   <div class="lobby-top"><div><h3>공개 게임방 목록</h3><p>지금 들어갈 수 있는 공개방이 여기에 모여 있어.</p></div><button class="ghost" onclick="x99RefreshRoomList()">새로고침</button></div>
@@ -347,7 +379,7 @@ let coins=0,unlocked=new Set(),coinReady=false,lastAwardLocal=0;
 const isUnlocked=i=>FREE_MULTI.has(i)||unlocked.has(i);
 window.x99IsUnlocked=isUnlocked;
 function updateCoinUI(){const el=document.getElementById('coinPill');if(el)el.textContent=coinReady?'🪙 '+coins:'🪙 …'}
-window.x99SetCoinState=(c,u)=>{coins=Math.max(0,Number(c)||0);unlocked=new Set(u||[]);coinReady=true;updateCoinUI();renderMultiGrid()};
+window.x99SetCoinState=(c,u)=>{coins=Math.max(0,Number(c)||0);unlocked=new Set(u||[]);coinReady=true;updateCoinUI();renderMultiGrid();if(window.x99RenderShop)window.x99RenderShop()};
 function addCoins(n){
  if(!coinReady||!window.x99CloudAdd)return false;
  if(Date.now()-lastAwardLocal<AWARD_GAP_MS)return false;
@@ -363,13 +395,37 @@ async function unlockMulti(i){
  try{const st=await window.x99CloudUnlock(i,UNLOCK_COST);window.x99SetCoinState(st.coins,st.unlocked);return true}
  catch(e){console.warn(e);alert('잠금 해제에 실패했어. Firestore 보안 규칙(users)을 확인해 줘.');window.x99LoadCoins&&window.x99LoadCoins();return false}
 }
+window.x99RenderShop=function(){
+ const grid=document.getElementById('shopGrid');if(!grid)return;
+ const balance=document.getElementById('shopCoinBalance'),pill=document.getElementById('shopCoinPill'),count=document.getElementById('shopUnlockedCount');
+ if(balance)balance.textContent=coinReady?coins+' 코인':'연결 중…';
+ if(pill)pill.textContent=coinReady?'보유 코인 '+coins:'코인 확인 중';
+ const ready=multiNames.map((item,i)=>({item,i})).filter(x=>MULTI_READY.has(x.i));
+ const owned=ready.filter(x=>isUnlocked(x.i)).length;
+ if(count)count.textContent=owned+'/'+ready.length+'개 해금';
+ grid.innerHTML=ready.map(({item,i})=>{
+  const has=isUnlocked(i);
+  return '<div class="x99-shop-item '+(has?'owned':'')+'"><span class="x99-shop-icon">'+item[0]+'</span><b>'+String(i+1).padStart(2,'0')+'. '+item[1]+'</b><small>'+(has?'이미 해금한 게임':'해금 가격 · '+UNLOCK_COST+' 코인')+'</small><button '+(has?'disabled':'')+' onclick="x99ShopBuy('+i+')">'+(has?'해금 완료':'3 코인으로 해금')+'</button></div>';
+ }).join('');
+};
+window.x99ShopBuy=async function(i){
+ const message=document.getElementById('shopMessage');
+ if(!MULTI_READY.has(i))return;
+ if(isUnlocked(i)){if(message)message.textContent='이미 해금한 게임이야.';return;}
+ if(!coinReady){if(message)message.textContent='코인 정보를 불러오는 중이야. 잠시 뒤 다시 눌러 줘.';return;}
+ if(coins<UNLOCK_COST){if(message)message.textContent='코인이 부족해. 혼자 하기 게임을 플레이하면 코인을 얻을 수 있어.';return;}
+ const ok=await unlockMulti(i);
+ if(message)message.textContent=ok?'게임을 해금했어! 이제 친구와 함께하기에서 이용할 수 있어.':'해금이 완료되지 않았어.';
+ window.x99RenderShop();
+};
 window.X99_NAMES=multiNames.map(x=>x[1]);
 function card(item,i,type){const ready=type==='solo'?!!SOLO[i]:MULTI_READY.has(i);const lock=type==='multi'&&ready&&!isUnlocked(i);return `<button class="card${lock?' locked':''}" ${ready?`onclick="${type==='solo'?`openSolo(${i})`:`openMulti(${i})`}"`:"disabled"}><div class="emoji">${item[0]}</div><h3>${String(i+1).padStart(2,'0')}. ${item[1]}</h3><small>${!ready?'제작 중':lock?`🔒 ${UNLOCK_COST}코인으로 해금`:'플레이 가능'}</small></button>`}
 function renderMultiGrid(){document.getElementById('multiGrid').innerHTML=multiNames.map((x,i)=>card(x,i,'multi')).join('');const f=document.getElementById('featured');if(f&&window.renderFeatured)window.renderFeatured()}
 
-function hideSections(){stopSolo();['home','solo','multi'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
+function hideSections(){stopSolo();['home','solo','shop','multi'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function showHome(){hideSections();document.getElementById('home').classList.remove('hidden')}
 function showSolo(){hideSections();document.getElementById('solo').classList.remove('hidden')}
+function showShop(){hideSections();document.getElementById('shop').classList.remove('hidden');if(window.x99RenderShop)window.x99RenderShop();if(!coinReady&&window.x99LoadCoins)window.x99LoadCoins().catch(()=>{})}
 function showMulti(){if(window.X99?.code){document.getElementById('multi').classList.remove('hidden');if(window.x99ShowRoom&&window.X99.room)window.x99ShowRoom(window.X99.room);return;}hideSections();document.getElementById('multi').classList.remove('hidden');if(window.x99WatchLobby)window.x99WatchLobby()}
 
 let soloCleanup=null,currentSolo=null;
